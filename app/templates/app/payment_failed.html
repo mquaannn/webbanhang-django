@@ -1,0 +1,89 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+{% load static %}
+
+{% block title %}Thanh toán thất bại - QTTechzone{% endblock %}
+
+{% block content %}
+<div class="container section-py">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <!-- Failure Card -->
+            <div class="card-soft p-4 p-md-5 text-center">
+
+                <!-- Animated X icon -->
+                <div class="mb-4">
+                    <div style="width:90px;height:90px;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 12px 32px rgba(239,68,68,0.3);animation:pulse-fail 1.5s ease-in-out infinite;">
+                        <i class="bi bi-x-lg" style="font-size:2.5rem;color:#fff;"></i>
+                    </div>
+                </div>
+
+                <h1 class="fw-bold mb-2" style="font-size:1.75rem;letter-spacing:-0.5px;color:var(--text-primary);">
+                    Thanh Toán Thất Bại
+                </h1>
+                <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.75rem;">
+                    Đơn hàng <strong style="color:var(--danger);">#{{ order.id }}</strong>
+                    chưa được thanh toán. Giỏ hàng của bạn vẫn được giữ nguyên — bạn có thể thử lại bất cứ lúc nào.
+                </p>
+
+                <!-- Order Info -->
+                <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
+                    <h6 class="fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+                        <i class="bi bi-exclamation-circle me-2" style="color:var(--danger);"></i>Chi tiết thất bại
+                    </h6>
+                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
+                        <i class="bi bi-hash" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
+                        <span style="color:var(--text-secondary);">Mã đơn hàng:</span>
+                        <strong style="color:var(--text-primary);">#{{ order.id }}</strong>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
+                        <i class="bi bi-credit-card" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
+                        <span style="color:var(--text-secondary);">Phương thức:</span>
+                        <strong style="color:var(--text-primary);">{{ order.get_payment_method_display }}</strong>
+                    </div>
+                    <div class="d-flex align-items-center gap-2" style="font-size:0.9rem;">
+                        <i class="bi bi-wallet2" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
+                        <span style="color:var(--text-secondary);">Số tiền:</span>
+                        <strong style="color:var(--danger);font-size:1.05rem;">{{ order.total_price|currency }}₫</strong>
+                    </div>
+                </div>
+
+                <!-- Reason hint -->
+                <div class="rounded-3 p-3 mb-4" style="background:#fff3cd;border:1px solid #ffc107;">
+                    <div class="d-flex align-items-start gap-2" style="font-size:0.88rem;color:#856404;text-align:left;">
+                        <i class="bi bi-lightbulb-fill mt-1" style="flex-shrink:0;"></i>
+                        <span>Có thể do bạn <strong>hủy giao dịch</strong>, thẻ không đủ số dư, hoặc phiên đăng nhập hết hạn. Hãy kiểm tra và thử lại.</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a href="{% url 'cart' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
+                        <i class="bi bi-arrow-repeat me-2"></i>Thử lại thanh toán
+                    </a>
+                    <a href="{% url 'home' %}" class="btn px-4" style="background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);border-radius:var(--radius-md);">
+                        <i class="bi bi-house me-2"></i>Về trang chủ
+                    </a>
+                </div>
+
+                <!-- Support -->
+                <p class="mt-4" style="font-size:0.82rem;color:var(--text-muted);">
+                    <i class="bi bi-headset me-1"></i>
+                    Cần hỗ trợ? Liên hệ <strong>QTTechzone</strong> qua hotline hoặc chat trực tuyến.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+@keyframes pulse-fail {
+    0%, 100% { box-shadow: 0 12px 32px rgba(239,68,68,0.3); transform: scale(1); }
+    50% { box-shadow: 0 12px 48px rgba(239,68,68,0.5); transform: scale(1.04); }
+}
+</style>
+{% endblock %}

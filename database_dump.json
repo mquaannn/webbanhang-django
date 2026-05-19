@@ -1,0 +1,1118 @@
+[
+{
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1200000$4wErtqeJmRWv8n1dzm7NSs$Om8N+0LgFDqifeGqFMyfRsVE9I7s2FNi4QI05+hXDjs=",
+    "last_login": "2026-05-12T15:19:53.590Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "QT",
+    "last_name": "",
+    "email": "admin@example.com",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-05-06T16:44:31.549Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1200000$detOecCWftat4nhbzNO6cx$YU84cELTqvQTstdzobMWuMAWfK20nhfVczZOFSubNVE=",
+    "last_login": "2026-05-16T04:00:31.871Z",
+    "is_superuser": false,
+    "username": "user_c825d3cdde",
+    "first_name": "Quân",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-05-12T15:16:45.176Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$1200000$TS6CjOfKkXG1lQzb3i8T25$7hNFFdx8U6+CLEhJwp7MKeAlI2xOaWc6zYmo8CxFA/I=",
+    "last_login": "2026-05-14T08:28:51.734Z",
+    "is_superuser": false,
+    "username": "user_63eaa97595",
+    "first_name": "trung",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-05-14T08:28:51.149Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "7bqn3p94t79qqshiaisqmyihip4uh0oe",
+  "fields": {
+    "session_data": ".eJxVizsOwjAQBe-yNYrWn_iTEokabmAt67UcAUkUkwpxd4SUAso3M-8FibZnTVuTNY0ZBjBw-GVX4ptMX0HL0u2rdacHjffzeqnzJMc9-ftVahUG0E6YPRVUtueQUWV0inQxgYRRFe8kFh9ijF6sUT0FDMiYi41BdEF4fwCrwTQu:1wO6CV:FZ3Ra6pLUGd4Oyr9KmZWo8MForo-aBMBjaoX8MvOSkg",
+    "expire_date": "2026-05-30T04:00:31.874Z"
+  }
+},
+{
+  "model": "app.category",
+  "pk": 1,
+  "fields": {
+    "name": "Điện thoại",
+    "parent": null,
+    "slug": "ien-thoai",
+    "image": "",
+    "description": "Các dòng điện thoại thông minh",
+    "icon": "bi-phone"
+  }
+},
+{
+  "model": "app.category",
+  "pk": 2,
+  "fields": {
+    "name": "Laptop",
+    "parent": null,
+    "slug": "laptop",
+    "image": "",
+    "description": "Máy tính xách tay cấu hình cao",
+    "icon": "bi-laptop"
+  }
+},
+{
+  "model": "app.category",
+  "pk": 3,
+  "fields": {
+    "name": "Tablet",
+    "parent": null,
+    "slug": "tablet",
+    "image": "",
+    "description": "Máy tính bảng giải trí và làm việc",
+    "icon": "bi-tablet"
+  }
+},
+{
+  "model": "app.category",
+  "pk": 4,
+  "fields": {
+    "name": "Phụ kiện",
+    "parent": null,
+    "slug": "phu-kien",
+    "image": "",
+    "description": "Tai nghe, cáp sạc, ốp lưng...",
+    "icon": "bi-earbuds"
+  }
+},
+{
+  "model": "app.category",
+  "pk": 5,
+  "fields": {
+    "name": "Linh kiện",
+    "parent": null,
+    "slug": "linh-kien",
+    "image": "",
+    "description": "",
+    "icon": ""
+  }
+},
+{
+  "model": "app.category",
+  "pk": 6,
+  "fields": {
+    "name": "Bàn phím",
+    "parent": 4,
+    "slug": "ban-phim",
+    "image": "",
+    "description": "",
+    "icon": ""
+  }
+},
+{
+  "model": "app.category",
+  "pk": 7,
+  "fields": {
+    "name": "Tai nghe",
+    "parent": null,
+    "slug": "tai-nghe",
+    "image": "",
+    "description": "",
+    "icon": ""
+  }
+},
+{
+  "model": "app.product",
+  "pk": 1,
+  "fields": {
+    "category": 1,
+    "name": "iPhone 15 Pro Max 256GB",
+    "slug": "iphone-15-pro-max-256gb",
+    "brand": "Apple",
+    "image": "products/web_phone.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "iPhone 15 Pro Max là mẫu flagship mới nhất của Apple với khung Titanium và camera đỉnh cao.",
+    "specs": "Màn hình: 6.7 inch\nChip: Apple A17 Pro\nRAM: 8GB\nROM: 256GB",
+    "price": "34990000",
+    "discount_price": "32990000",
+    "stock": 46,
+    "warranty": "12 tháng",
+    "is_featured": true,
+    "is_active": true,
+    "created_at": "2026-05-06T16:57:29.338Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 2,
+  "fields": {
+    "category": 1,
+    "name": "Samsung Galaxy S24 Ultra 5G",
+    "slug": "samsung-galaxy-s24-ultra-5g",
+    "brand": "Samsung",
+    "image": "products/product_2.png",
+    "image2": "",
+    "image3": "",
+    "description": "Galaxy S24 Ultra với AI tiên tiến và bút S-Pen quyền năng.",
+    "specs": "Màn hình: 6.8 inch\nChip: Snapdragon 8 Gen 3\nRAM: 12GB\nROM: 256GB",
+    "price": "33990000",
+    "discount_price": "31990000",
+    "stock": 32,
+    "warranty": "12 tháng",
+    "is_featured": true,
+    "is_active": true,
+    "created_at": "2026-05-06T16:57:29.560Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 3,
+  "fields": {
+    "category": 2,
+    "name": "MacBook Air M3 2024 13-inch",
+    "slug": "macbook-air-m3-2024-13-inch",
+    "brand": "Apple",
+    "image": "products/product_3.png",
+    "image2": "",
+    "image3": "",
+    "description": "MacBook Air M3 thiết kế mỏng nhẹ, sức mạnh đột phá từ chip M3.",
+    "specs": "Màn hình: 13.6 inch Liquid Retina\nChip: Apple M3\nRAM: 8GB\nSSD: 256GB",
+    "price": "27990000",
+    "discount_price": "26990000",
+    "stock": 21,
+    "warranty": "12 tháng",
+    "is_featured": true,
+    "is_active": true,
+    "created_at": "2026-05-06T16:57:29.569Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 4,
+  "fields": {
+    "category": 2,
+    "name": "Laptop ASUS ROG Strix G15",
+    "slug": "laptop-asus-rog-strix-g15",
+    "brand": "ASUS",
+    "image": "products/product_4.png",
+    "image2": "",
+    "image3": "",
+    "description": "Laptop gaming cấu hình khủng, chiến mọi tựa game.",
+    "specs": "Màn hình: 15.6 inch 144Hz\nChip: Ryzen 7\nRAM: 16GB\nSSD: 512GB\nVGA: RTX 3050",
+    "price": "24990000",
+    "discount_price": "23490000",
+    "stock": 15,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-06T16:57:29.577Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 5,
+  "fields": {
+    "category": 4,
+    "name": "Tai nghe AirPods Pro 2",
+    "slug": "tai-nghe-airpods-pro-2",
+    "brand": "Apple",
+    "image": "products/product_5.png",
+    "image2": "",
+    "image3": "",
+    "description": "Tai nghe chống ồn chủ động tốt nhất từ Apple.",
+    "specs": "Loại: In-ear\nKết nối: Bluetooth 5.3\nPin: 6 giờ",
+    "price": "6500000",
+    "discount_price": "5800000",
+    "stock": 100,
+    "warranty": "12 tháng",
+    "is_featured": true,
+    "is_active": true,
+    "created_at": "2026-05-06T16:57:29.586Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 6,
+  "fields": {
+    "category": 2,
+    "name": "MacBook Pro M3 Max",
+    "slug": "macbook-pro-m3-max",
+    "brand": "",
+    "image": "products/web_laptop.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Sức mạnh kinh khủng với chip M3 Max.",
+    "specs": "Chip: Apple M3 Max\nRAM: 36GB\nSSD: 1TB",
+    "price": "85000000",
+    "discount_price": "79900000",
+    "stock": 9,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.974Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 7,
+  "fields": {
+    "category": 2,
+    "name": "Dell XPS 15 9530",
+    "slug": "dell-xps-15-9530",
+    "brand": "",
+    "image": "products/web_laptop.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Laptop doanh nhân hoàn hảo.",
+    "specs": "Chip: Intel i7-13700H\nRAM: 16GB\nSSD: 512GB",
+    "price": "55000000",
+    "discount_price": null,
+    "stock": 5,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.986Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 8,
+  "fields": {
+    "category": 2,
+    "name": "ASUS ROG Zephyrus G14",
+    "slug": "asus-rog-zephyrus-g14",
+    "brand": "",
+    "image": "products/web_laptop.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Laptop gaming mỏng nhẹ nhất.",
+    "specs": "Chip: Ryzen 9\nGPU: RTX 4060\nRAM: 16GB",
+    "price": "45000000",
+    "discount_price": "42900000",
+    "stock": 8,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.987Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 9,
+  "fields": {
+    "category": 1,
+    "name": "Samsung Galaxy S24 Ultra",
+    "slug": "samsung-galaxy-s24-ultra",
+    "brand": "",
+    "image": "products/web_phone.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Quyền năng AI trong tầm tay.",
+    "specs": "Màn hình: 6.8 inch Dynamic AMOLED\nChip: Snap 8 Gen 3\nS-Pen",
+    "price": "33990000",
+    "discount_price": "29900000",
+    "stock": 15,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.991Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 10,
+  "fields": {
+    "category": 1,
+    "name": "Google Pixel 8 Pro",
+    "slug": "google-pixel-8-pro",
+    "brand": "",
+    "image": "products/web_phone.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Trải nghiệm Android thuần khiết.",
+    "specs": "Chip: Tensor G3\nRAM: 12GB\nCamera AI",
+    "price": "25000000",
+    "discount_price": null,
+    "stock": 7,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.993Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 11,
+  "fields": {
+    "category": 5,
+    "name": "NVIDIA GeForce RTX 4090",
+    "slug": "nvidia-geforce-rtx-4090",
+    "brand": "",
+    "image": "products/web_gpu.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Card đồ họa mạnh nhất thế giới.",
+    "specs": "VRAM: 24GB GDDR6X\nBus: 384-bit\nDLSS 3.0",
+    "price": "55000000",
+    "discount_price": "52000000",
+    "stock": 3,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.995Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 12,
+  "fields": {
+    "category": 5,
+    "name": "Intel Core i9-14900K",
+    "slug": "intel-core-i9-14900k",
+    "brand": "",
+    "image": "products/web_gpu.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Vi xử lý đỉnh cao cho gaming.",
+    "specs": "Core: 24 (8P + 16E)\nThreads: 32\nClock: 6.0GHz",
+    "price": "15500000",
+    "discount_price": "14500000",
+    "stock": 12,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.996Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 13,
+  "fields": {
+    "category": 5,
+    "name": "Samsung 990 Pro 2TB SSD",
+    "slug": "samsung-990-pro-2tb-ssd",
+    "brand": "",
+    "image": "products/web_gpu.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Tốc độ đọc ghi kinh ngạc.",
+    "specs": "Read: 7450MB/s\nWrite: 6900MB/s\nNVMe Gen 4",
+    "price": "5500000",
+    "discount_price": "4800000",
+    "stock": 25,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:47.998Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 14,
+  "fields": {
+    "category": 4,
+    "name": "Razer BlackWidow V4 Pro",
+    "slug": "razer-blackwidow-v4-pro",
+    "brand": "",
+    "image": "products/web_keyboard.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Bàn phím cơ cao cấp nhất của Razer.",
+    "specs": "Switch: Green Mechanical\nRGB: Razer Chroma\nMacro keys",
+    "price": "6500000",
+    "discount_price": "5900000",
+    "stock": 15,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.000Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 15,
+  "fields": {
+    "category": 4,
+    "name": "Logitech G Pro X Superlight 2",
+    "slug": "logitech-g-pro-x-superlight-2",
+    "brand": "",
+    "image": "products/web_keyboard.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Chuột gaming siêu nhẹ chuyên nghiệp.",
+    "specs": "Weight: 60g\nSensor: Hero 2\nWireless",
+    "price": "3900000",
+    "discount_price": "3500000",
+    "stock": 30,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.002Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 16,
+  "fields": {
+    "category": 4,
+    "name": "SteelSeries Apex Pro TKL",
+    "slug": "steelseries-apex-pro-tkl",
+    "brand": "",
+    "image": "products/web_keyboard.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Bàn phím cơ nhanh nhất thế giới.",
+    "specs": "Switch: OmniPoint 2.0\nDisplay: OLED Smart",
+    "price": "5800000",
+    "discount_price": null,
+    "stock": 10,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.004Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 17,
+  "fields": {
+    "category": 4,
+    "name": "LG UltraGear 27GR95QE-B",
+    "slug": "lg-ultragear-27gr95qe-b",
+    "brand": "",
+    "image": "products/web_monitor.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Màn hình OLED gaming đỉnh cao.",
+    "specs": "Panel: OLED\nRefresh rate: 240Hz\nSize: 27 inch",
+    "price": "25000000",
+    "discount_price": "22500000",
+    "stock": 5,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.006Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 18,
+  "fields": {
+    "category": 4,
+    "name": "Sony WH-1000XM5",
+    "slug": "sony-wh-1000xm5",
+    "brand": "",
+    "image": "products/web_monitor.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Chống ồn hàng đầu thế giới.",
+    "specs": "Battery: 30 hours\nNoise Cancelling: Yes\nBluetooth: 5.2",
+    "price": "8500000",
+    "discount_price": "7500000",
+    "stock": 20,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.008Z"
+  }
+},
+{
+  "model": "app.product",
+  "pk": 19,
+  "fields": {
+    "category": 4,
+    "name": "Apple AirPods Pro 2 (USB-C)",
+    "slug": "apple-airpods-pro-2-usb-c",
+    "brand": "",
+    "image": "products/web_phone.jpg",
+    "image2": "",
+    "image3": "",
+    "description": "Tai nghe True Wireless tốt nhất cho iPhone.",
+    "specs": "Chip: H2\nMagSafe Case\nUSB-C",
+    "price": "6000000",
+    "discount_price": "5400000",
+    "stock": 50,
+    "warranty": "12 tháng",
+    "is_featured": false,
+    "is_active": true,
+    "created_at": "2026-05-12T10:14:48.009Z"
+  }
+},
+{
+  "model": "app.cart",
+  "pk": 1,
+  "fields": {
+    "user": 1,
+    "created_at": "2026-05-07T09:00:58.823Z"
+  }
+},
+{
+  "model": "app.cart",
+  "pk": 3,
+  "fields": {
+    "user": 3,
+    "created_at": "2026-05-12T15:16:45.922Z"
+  }
+},
+{
+  "model": "app.cart",
+  "pk": 4,
+  "fields": {
+    "user": 4,
+    "created_at": "2026-05-14T08:28:51.809Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 1,
+  "fields": {
+    "user": 1,
+    "fullname": "QT",
+    "phone": "0702837869",
+    "address": "266/61 Tôn Đản",
+    "city": "Hồ Chí Minh",
+    "note": "",
+    "payment_method": "vnpay",
+    "status": "cancelled",
+    "total_price": "26990000",
+    "payment_status": "failed",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-08T17:33:39.815Z",
+    "updated_at": "2026-05-09T07:40:35.364Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 2,
+  "fields": {
+    "user": 1,
+    "fullname": "QT",
+    "phone": "0702837869",
+    "address": "266/61 Tôn Đản",
+    "city": "Hồ Chí Minh",
+    "note": "",
+    "payment_method": "cod",
+    "status": "cancelled",
+    "total_price": "63980000",
+    "payment_status": "failed",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-08T17:44:23.400Z",
+    "updated_at": "2026-05-09T07:40:20.608Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 3,
+  "fields": {
+    "user": 1,
+    "fullname": "QT",
+    "phone": "0702837869",
+    "address": "266/61 Tôn Đản",
+    "city": "Hồ Chí Minh",
+    "note": "",
+    "payment_method": "cod",
+    "status": "pending",
+    "total_price": "79900000",
+    "payment_status": "pending",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-12T11:09:28.269Z",
+    "updated_at": "2026-05-12T11:09:28.269Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 4,
+  "fields": {
+    "user": 3,
+    "fullname": "Quân",
+    "phone": "0123456789",
+    "address": "1",
+    "city": "Hồ Chí Minh",
+    "note": "1",
+    "payment_method": "cod",
+    "status": "pending",
+    "total_price": "32990000",
+    "payment_status": "pending",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-12T15:17:05.449Z",
+    "updated_at": "2026-05-12T15:17:05.449Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 5,
+  "fields": {
+    "user": 3,
+    "fullname": "Quân",
+    "phone": "0123456789",
+    "address": "1",
+    "city": "Hồ Chí Minh",
+    "note": "",
+    "payment_method": "vnpay",
+    "status": "pending",
+    "total_price": "32990000",
+    "payment_status": "pending",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-14T08:22:00.669Z",
+    "updated_at": "2026-05-14T08:22:00.669Z"
+  }
+},
+{
+  "model": "app.order",
+  "pk": 6,
+  "fields": {
+    "user": 3,
+    "fullname": "Quân",
+    "phone": "0123456789",
+    "address": "1",
+    "city": "Hồ Chí Minh",
+    "note": "",
+    "payment_method": "cod",
+    "status": "pending",
+    "total_price": "65980000",
+    "payment_status": "pending",
+    "payment_id": "",
+    "is_paid": false,
+    "created_at": "2026-05-14T08:23:20.031Z",
+    "updated_at": "2026-05-14T08:23:20.031Z"
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 1,
+  "fields": {
+    "order": 1,
+    "product": 3,
+    "product_name": "MacBook Air M3 2024 13-inch",
+    "product_price": "26990000",
+    "quantity": 1
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 2,
+  "fields": {
+    "order": 2,
+    "product": 2,
+    "product_name": "Samsung Galaxy S24 Ultra 5G",
+    "product_price": "31990000",
+    "quantity": 2
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 3,
+  "fields": {
+    "order": 3,
+    "product": 6,
+    "product_name": "MacBook Pro M3 Max",
+    "product_price": "79900000",
+    "quantity": 1
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 4,
+  "fields": {
+    "order": 4,
+    "product": 1,
+    "product_name": "iPhone 15 Pro Max 256GB",
+    "product_price": "32990000",
+    "quantity": 1
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 5,
+  "fields": {
+    "order": 5,
+    "product": 1,
+    "product_name": "iPhone 15 Pro Max 256GB",
+    "product_price": "32990000",
+    "quantity": 1
+  }
+},
+{
+  "model": "app.orderitem",
+  "pk": 6,
+  "fields": {
+    "order": 6,
+    "product": 1,
+    "product_name": "iPhone 15 Pro Max 256GB",
+    "product_price": "32990000",
+    "quantity": 2
+  }
+},
+{
+  "model": "app.userprofile",
+  "pk": 1,
+  "fields": {
+    "user": 1,
+    "phone": "0702837869",
+    "address": "266/61 Tôn Đản",
+    "city": "Hồ Chí Minh",
+    "avatar": ""
+  }
+},
+{
+  "model": "app.userprofile",
+  "pk": 3,
+  "fields": {
+    "user": 3,
+    "phone": "0123456789",
+    "address": "",
+    "city": "",
+    "avatar": ""
+  }
+},
+{
+  "model": "app.userprofile",
+  "pk": 4,
+  "fields": {
+    "user": 4,
+    "phone": "012345689",
+    "address": "",
+    "city": "",
+    "avatar": ""
+  }
+},
+{
+  "model": "app.review",
+  "pk": 1,
+  "fields": {
+    "product": 1,
+    "user": 3,
+    "rating": 4,
+    "comment": "tốt",
+    "created_at": "2026-05-12T15:19:37.431Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 1,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "2",
+    "description": "Cập nhật đơn hàng #2",
+    "before_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": false,
+      "payment_status": "pending"
+    },
+    "after_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "created_at": "2026-05-08T17:45:00.966Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 2,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "2",
+    "description": "Cập nhật đơn hàng #2",
+    "before_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "after_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "created_at": "2026-05-08T17:45:05.699Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 3,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "1",
+    "description": "Cập nhật đơn hàng #1",
+    "before_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": false,
+      "payment_status": "pending"
+    },
+    "after_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "created_at": "2026-05-08T17:45:20.986Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 4,
+  "fields": {
+    "admin_user": 1,
+    "action": "delete",
+    "target_type": "user",
+    "target_id": "2",
+    "description": "Xóa tài khoản user_e86d3cbccc",
+    "before_data": {
+      "email": "",
+      "is_staff": false,
+      "username": "user_e86d3cbccc",
+      "is_active": true,
+      "first_name": "Quân"
+    },
+    "after_data": null,
+    "created_at": "2026-05-09T07:26:00.793Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 5,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "2",
+    "description": "Cập nhật đơn hàng #2",
+    "before_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "after_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": false,
+      "payment_status": "failed"
+    },
+    "created_at": "2026-05-09T07:40:16.292Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 6,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "2",
+    "description": "Cập nhật đơn hàng #2",
+    "before_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": false,
+      "payment_status": "failed"
+    },
+    "after_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": false,
+      "payment_status": "failed"
+    },
+    "created_at": "2026-05-09T07:40:20.610Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 7,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "1",
+    "description": "Cập nhật đơn hàng #1",
+    "before_data": {
+      "note": "",
+      "status": "pending",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "after_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "created_at": "2026-05-09T07:40:29.245Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 8,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "order",
+    "target_id": "1",
+    "description": "Cập nhật đơn hàng #1",
+    "before_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": true,
+      "payment_status": "paid"
+    },
+    "after_data": {
+      "note": "",
+      "status": "cancelled",
+      "is_paid": false,
+      "payment_status": "failed"
+    },
+    "created_at": "2026-05-09T07:40:35.365Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 9,
+  "fields": {
+    "admin_user": 1,
+    "action": "create",
+    "target_type": "category",
+    "target_id": "6",
+    "description": "Tạo danh mục Bàn phím",
+    "before_data": null,
+    "after_data": {
+      "icon": "",
+      "name": "Bàn phím",
+      "slug": "ban-phim",
+      "parent": null
+    },
+    "created_at": "2026-05-12T11:23:02.225Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 10,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "category",
+    "target_id": "6",
+    "description": "Cập nhật danh mục Bàn phím",
+    "before_data": {
+      "icon": "",
+      "name": "Bàn phím",
+      "slug": "ban-phim",
+      "parent": null
+    },
+    "after_data": {
+      "icon": "",
+      "name": "Bàn phím",
+      "slug": "ban-phim",
+      "parent": 4
+    },
+    "created_at": "2026-05-12T11:25:00.841Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 11,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "user",
+    "target_id": "1",
+    "description": "Cập nhật tài khoản admin",
+    "before_data": {
+      "email": "admin@example.com",
+      "is_staff": true,
+      "is_active": true,
+      "first_name": "QT"
+    },
+    "after_data": {
+      "email": "admin@example.com",
+      "is_staff": true,
+      "is_active": true,
+      "first_name": "QT"
+    },
+    "created_at": "2026-05-12T15:18:25.262Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 12,
+  "fields": {
+    "admin_user": 1,
+    "action": "update",
+    "target_type": "user",
+    "target_id": "3",
+    "description": "Cập nhật tài khoản user_c825d3cdde",
+    "before_data": {
+      "email": "",
+      "is_staff": false,
+      "is_active": true,
+      "first_name": "Quân"
+    },
+    "after_data": {
+      "email": "",
+      "is_staff": false,
+      "is_active": true,
+      "first_name": "Quân"
+    },
+    "created_at": "2026-05-12T15:18:34.790Z"
+  }
+},
+{
+  "model": "app.adminactionlog",
+  "pk": 13,
+  "fields": {
+    "admin_user": 1,
+    "action": "create",
+    "target_type": "category",
+    "target_id": "7",
+    "description": "Tạo danh mục Tai nghe",
+    "before_data": null,
+    "after_data": {
+      "icon": "",
+      "name": "Tai nghe",
+      "slug": "tai-nghe",
+      "parent": null
+    },
+    "created_at": "2026-05-14T08:20:02.758Z"
+  }
+}
+]

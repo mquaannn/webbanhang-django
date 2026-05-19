@@ -1,0 +1,272 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+{% load static %}
+
+{% block title %}{{ product.name }} - QTTechzone{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<div style="background:var(--surface);border-bottom:1px solid var(--border);">
+    <div class="container py-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0" style="font-size:0.85rem;">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none" style="color:var(--text-secondary);">Trang chủ</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'product_list' %}?category={{ product.category.slug }}" class="text-decoration-none" style="color:var(--text-secondary);">
+                        {{ product.category.name }}
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" style="color:var(--primary);">{{ product.name|truncatechars:40 }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container section-py">
+
+    <!-- ===== PRODUCT MAIN SECTION ===== -->
+    <div class="card-soft p-4 p-md-5 mb-4">
+        <div class="row g-5 align-items-start">
+
+            <!-- Gallery -->
+            <div class="col-md-5">
+                <div class="product-gallery mb-3">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" id="mainImage" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center" style="height:340px;">
+                        <i class="bi bi-image" style="font-size:5rem;color:var(--text-muted);"></i>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if images %}
+                <div class="d-flex gap-2 flex-wrap justify-content-center">
+                    {% for img in images %}
+                    <div onclick="document.getElementById('mainImage').src='{{ img.url }}'"
+                         style="width:76px;height:76px;border:2px solid var(--border);border-radius:var(--radius-sm);padding:4px;cursor:pointer;transition:var(--transition-fast);background:var(--bg);"
+                         onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                        <img src="{{ img.url }}" class="w-100 h-100" style="object-fit:contain;" alt="">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Info -->
+            <div class="col-md-7">
+                <!-- Brand & Status -->
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                    <span style="background:var(--primary-ghost);color:var(--primary);padding:4px 12px;border-radius:var(--radius-full);font-size:0.78rem;font-weight:600;">
+                        {{ product.brand|default:"QTTechzone" }}
+                    </span>
+                    {% if product.is_in_stock %}
+                    <span style="background:#ecfdf5;color:var(--success);padding:4px 12px;border-radius:var(--radius-full);font-size:0.78rem;font-weight:600;">
+                        <i class="bi bi-check-circle me-1"></i>Còn hàng
+                    </span>
+                    {% else %}
+                    <span style="background:#fef2f2;color:var(--danger);padding:4px 12px;border-radius:var(--radius-full);font-size:0.78rem;font-weight:600;">
+                        <i class="bi bi-x-circle me-1"></i>Hết hàng
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="fw-bold mb-3" style="font-size:1.6rem;line-height:1.3;letter-spacing:-0.3px;color:var(--text-primary);">
+                    {{ product.name }}
+                </h1>
+
+                <!-- Price Box -->
+                <div class="mb-4 p-4 rounded-3" style="background:linear-gradient(135deg, #eff6ff, #f8fafc);border:1px solid #dbeafe;">
+                    <div class="d-flex align-items-baseline gap-3 flex-wrap">
+                        <span style="font-size:2rem;font-weight:800;color:var(--danger);">
+                            {{ product.final_price|currency }}₫
+                        </span>
+                        {% if product.discount_price %}
+                        <span style="font-size:1.1rem;color:var(--text-muted);text-decoration:line-through;">
+                            {{ product.price|currency }}₫
+                        </span>
+                        <span class="badge-sale" style="position:static;">-{{ product.discount_percent }}%</span>
+                        {% endif %}
+                    </div>
+                    <p class="mb-0 mt-2" style="font-size:0.82rem;color:var(--success);">
+                        <i class="bi bi-tag me-1"></i>
+                        {% if product.discount_price %}
+                        Tiết kiệm {{ product.price|currency|add:"-"|add:product.discount_price|currency }}₫ so với giá gốc
+                        {% else %}
+                        Giá tốt nhất thị trường
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Specs Quick View -->
+                {% if product.get_specs %}
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2" style="font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+                        Thông số nổi bật
+                    </h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for spec in product.get_specs|slice:":5" %}
+                        <li class="d-flex align-items-start gap-2 mb-2" style="font-size:0.9rem;color:var(--text-secondary);">
+                            <i class="bi bi-check2-circle mt-1" style="color:var(--success);flex-shrink:0;"></i>
+                            {{ spec }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Guarantees -->
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <div class="d-flex align-items-center gap-2" style="font-size:0.85rem;color:var(--text-secondary);">
+                        <i class="bi bi-shield-check" style="color:var(--primary);font-size:1rem;"></i>
+                        Bảo hành <strong style="color:var(--text-primary);">{{ product.warranty|default:"12 tháng" }}</strong>
+                    </div>
+                    <div class="d-flex align-items-center gap-2" style="font-size:0.85rem;color:var(--text-secondary);">
+                        <i class="bi bi-truck" style="color:var(--primary);font-size:1rem;"></i>
+                        Giao hàng toàn quốc
+                    </div>
+                    <div class="d-flex align-items-center gap-2" style="font-size:0.85rem;color:var(--text-secondary);">
+                        <i class="bi bi-arrow-repeat" style="color:var(--primary);font-size:1rem;"></i>
+                        Đổi trả trong 7 ngày
+                    </div>
+                </div>
+
+                <!-- Add to Cart -->
+                <form action="{% url 'add_to_cart' product.id %}" method="POST">
+                    {% csrf_token %}
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="quantity-control">
+                            <button type="button" class="btn-minus-detail" onclick="let q=document.getElementById('qty-detail');if(q.value>1)q.value=parseInt(q.value)-1;">−</button>
+                            <input type="number" id="qty-detail" name="quantity" value="1" min="1" max="{{ product.stock|default:10 }}" readonly>
+                            <button type="button" class="btn-plus-detail" onclick="let q=document.getElementById('qty-detail');q.value=parseInt(q.value)+1;">+</button>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg flex-grow-1"
+                                style="border-radius:var(--radius-md);" {% if not product.is_in_stock %}disabled{% endif %}>
+                            <i class="bi bi-cart-plus me-2"></i>
+                            {% if product.is_in_stock %}Thêm vào giỏ hàng{% else %}Hết hàng{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TABS ===== -->
+    <div class="card-soft overflow-hidden">
+        <div style="border-bottom:1px solid var(--border);padding:0 1.5rem;background:var(--surface);">
+            <ul class="nav nav-tabs border-0" id="productTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-semibold border-0 py-3 px-4" id="desc-tab"
+                            data-bs-toggle="tab" data-bs-target="#desc" type="button"
+                            style="color:var(--text-secondary);font-size:0.9rem;">
+                        <i class="bi bi-file-text me-2"></i>Mô tả sản phẩm
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold border-0 py-3 px-4" id="specs-tab"
+                            data-bs-toggle="tab" data-bs-target="#specs" type="button"
+                            style="color:var(--text-secondary);font-size:0.9rem;">
+                        <i class="bi bi-cpu me-2"></i>Thông số kỹ thuật
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold border-0 py-3 px-4" id="reviews-tab"
+                            data-bs-toggle="tab" data-bs-target="#reviews" type="button"
+                            style="color:var(--text-secondary);font-size:0.9rem;">
+                        <i class="bi bi-star me-2"></i>Đánh giá ({{ reviews.count }})
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="tab-content p-4 p-md-5">
+            <div class="tab-pane fade show active" id="desc" style="color:var(--text-secondary);line-height:1.8;font-size:0.95rem;">
+                {{ product.description|linebreaks }}
+            </div>
+            <div class="tab-pane fade" id="specs">
+                {% if product.get_specs %}
+                <div class="table-responsive">
+                    <table class="table" style="font-size:0.9rem;">
+                        <tbody>
+                            {% for spec in product.get_specs %}
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:0.85rem 1rem;color:var(--text-secondary);width:40%;">
+                                    <i class="bi bi-dot me-1" style="color:var(--primary);"></i>{{ spec }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color:var(--text-muted);">Chưa có thông số kỹ thuật chi tiết.</p>
+                {% endif %}
+            </div>
+            
+            <div class="tab-pane fade" id="reviews">
+                <div class="d-flex align-items-center mb-4">
+                    <h3 class="mb-0 me-3">{{ avg_rating }} <i class="bi bi-star-fill text-warning"></i></h3>
+                    <span class="text-muted">Dựa trên {{ reviews.count }} đánh giá</span>
+                </div>
+                
+                {% if user.is_authenticated %}
+                <form method="POST" class="mb-5 p-4 bg-light rounded">
+                    {% csrf_token %}
+                    <h5 class="mb-3">Viết đánh giá của bạn</h5>
+                    <div class="mb-3">
+                        <label class="form-label">Điểm đánh giá (1-5 sao)</label>
+                        <select name="rating" class="form-select" style="max-width:200px;">
+                            <option value="5">5 - Tuyệt vời</option>
+                            <option value="4">4 - Tốt</option>
+                            <option value="3">3 - Khá</option>
+                            <option value="2">2 - Trung bình</option>
+                            <option value="1">1 - Tệ</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nội dung đánh giá</label>
+                        <textarea name="comment" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Gửi đánh giá</button>
+                </form>
+                {% else %}
+                <div class="alert alert-info mb-4">
+                    Vui lòng <a href="{% url 'login' %}?next={{ request.path }}">đăng nhập</a> để đánh giá sản phẩm.
+                </div>
+                {% endif %}
+                
+                {% for review in reviews %}
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
+                        <span class="text-muted" style="font-size:0.85rem;">{{ review.created_at|date:"d/m/Y H:i" }}</span>
+                    </div>
+                    <div class="mb-2">
+                        {% for i in "12345" %}
+                        <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill text-warning{% else %} text-muted{% endif %}"></i>
+                        {% endfor %}
+                    </div>
+                    <p class="mb-0 text-secondary">{{ review.comment }}</p>
+                </div>
+                {% empty %}
+                <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
+                {% endfor %}
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+.nav-tabs .nav-link.active {
+    color: var(--primary) !important;
+    border-bottom: 2px solid var(--primary) !important;
+    background: transparent;
+}
+.nav-tabs .nav-link:hover { color: var(--primary) !important; }
+</style>
+{% endblock %}
+
+{% endblock %}

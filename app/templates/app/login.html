@@ -1,0 +1,62 @@
+{% extends 'app/base.html' %}
+{% load static %}
+
+{% block title %}Đăng nhập - QTTechzone{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <!-- Logo -->
+        <div class="auth-logo">
+            <i class="bi bi-cpu-fill"></i>
+            <h2 class="mt-2 mb-1">Đăng Nhập</h2>
+            <p class="subtitle">Chào mừng bạn quay trở lại QTTechzone</p>
+        </div>
+
+        <form action="{% url 'login' %}?next={{ request.GET.next|default:'/' }}" method="POST" class="mt-4">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label" for="id_username">
+                    <i class="bi bi-person-lines-fill me-1"></i>Số điện thoại hoặc Email
+                </label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                <div class="mt-1" style="font-size:0.82rem;color:var(--danger);">
+                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.username.errors|join:", " }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label d-flex justify-content-between" for="id_password">
+                    <span><i class="bi bi-lock me-1"></i>Mật khẩu</span>
+                    <a href="#" class="text-decoration-none" style="color:var(--primary);font-size:0.82rem;font-weight:500;">Quên mật khẩu?</a>
+                </label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                <div class="mt-1" style="font-size:0.82rem;color:var(--danger);">
+                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.password.errors|join:", " }}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 mb-3">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 mb-3" style="border-radius:var(--radius-md);">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+            </button>
+        </form>
+
+        <div class="text-center mt-2" style="font-size:0.9rem;">
+            <span style="color:var(--text-muted);">Chưa có tài khoản?</span>
+            <a href="{% url 'register' %}" class="text-decoration-none fw-semibold ms-1" style="color:var(--primary);">Đăng ký ngay</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

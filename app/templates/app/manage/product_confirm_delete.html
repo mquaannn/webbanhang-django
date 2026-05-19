@@ -1,0 +1,35 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Xác nhận xóa sản phẩm - TechZone{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Xác nhận xóa</h4>
+                </div>
+                <div class="card-body text-center py-5">
+                    <h5 class="card-title">Bạn có chắc chắn muốn xóa sản phẩm này?</h5>
+                    <p class="card-text mb-4">
+                        <strong>{{ object.name }}</strong>
+                        <br>
+                        <span class="text-muted small">Hành động này không thể hoàn tác.</span>
+                    </p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'manage_product_list' %}" class="btn btn-light px-4">Hủy</a>
+                            <button type="submit" class="btn btn-danger px-4">
+                                <i class="bi bi-trash"></i> Xác nhận Xóa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

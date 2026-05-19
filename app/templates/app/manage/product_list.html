@@ -1,0 +1,163 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Quản lý sản phẩm - TechZone{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+        <h2 class="mb-0"><i class="bi bi-box-seam"></i> Quản lý Sản phẩm</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-dark">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="{% url 'manage_product_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Thêm sản phẩm mới
+            </a>
+        </div>
+    </div>
+
+    <form class="row g-2 mb-3" method="get">
+        <div class="col-md-4">
+            <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="Tìm theo tên, thương hiệu, danh mục...">
+        </div>
+        <div class="col-md-2">
+            <select name="category" class="form-select">
+                <option value="">Tất cả danh mục</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">Trạng thái</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Đang bán</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Ngừng bán</option>
+            </select>
+        </div>
+        <div class="col-md-2"><input type="number" class="form-control" name="min_price" value="{{ min_price }}" placeholder="Giá từ"></div>
+        <div class="col-md-2"><input type="number" class="form-control" name="max_price" value="{{ max_price }}" placeholder="Giá đến"></div>
+        <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 60px;">ID</th>
+                            <th scope="col" style="width: 80px;">Ảnh</th>
+                            <th scope="col">Tên sản phẩm</th>
+                            <th scope="col">Danh mục</th>
+                            <th scope="col">Giá bán</th>
+                            <th scope="col">Tồn kho</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-center" style="width: 150px;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td>{{ product.id }}</td>
+                            <td>
+                                {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid rounded" style="max-height: 50px; object-fit: contain;">
+                                {% else %}
+                                <div class="bg-light text-center rounded d-flex align-items-center justify-content-center" style="height: 50px; width: 50px;">
+                                    <i class="bi bi-image text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ product.name }}</strong>
+                                {% if product.is_featured %}
+                                <span class="badge bg-warning text-dark ms-1">Nổi bật</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ product.category.name }}</td>
+                            <td>
+                                {% if product.discount_price %}
+                                <span class="text-danger fw-bold">{{ product.discount_price|currency }} đ</span>
+                                <br>
+                                <small class="text-decoration-line-through text-muted">{{ product.price|currency }} đ</small>
+                                {% else %}
+                                <span class="fw-bold">{{ product.price|currency }} đ</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if product.stock > 0 %}
+                                <span class="badge bg-success">{{ product.stock }}</span>
+                                {% else %}
+                                <span class="badge bg-danger">Hết hàng</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if product.is_active %}
+                                <span class="badge bg-info">Đang bán</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Ngừng bán</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'manage_product_update' product.id %}" class="btn btn-outline-primary" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'manage_product_delete' product.id %}" class="btn btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4">Không có sản phẩm nào.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        {% if is_paginated %}
+        <div class="card-footer bg-white border-top-0 pt-3 pb-0">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&category={{ selected_category }}&status={{ status_filter }}&min_price={{ min_price }}&max_price={{ max_price }}">Trang trước</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Trang trước</span>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}&q={{ search_query }}&category={{ selected_category }}&status={{ status_filter }}&min_price={{ min_price }}&max_price={{ max_price }}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&category={{ selected_category }}&status={{ status_filter }}&min_price={{ min_price }}&max_price={{ max_price }}">Trang sau</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Trang sau</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

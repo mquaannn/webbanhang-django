@@ -1,0 +1,81 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Chính sách cửa hàng - QTTechzone{% endblock %}
+
+{% block content %}
+<div class="container section-py">
+    <div class="row">
+        <div class="col-lg-3">
+            <div class="card-soft p-4 sticky-top" style="top: 100px;">
+                <h5 class="fw-bold mb-3">Mục lục</h5>
+                <nav class="nav flex-column">
+                    <a class="nav-link px-0 text-dark py-2 border-bottom" href="#warranty">Chính sách bảo hành</a>
+                    <a class="nav-link px-0 text-dark py-2 border-bottom" href="#return">Chính sách đổi trả</a>
+                    <a class="nav-link px-0 text-dark py-2 border-bottom" href="#shipping">Chính sách giao hàng</a>
+                    <a class="nav-link px-0 text-dark py-2" href="#privacy">Bảo mật thông tin</a>
+                </nav>
+            </div>
+        </div>
+        <div class="col-lg-9">
+            <div class="card-soft p-5">
+                <section id="warranty" class="mb-5 pt-4">
+                    <h2 class="fw-bold mb-4" style="color: var(--primary);">
+                        <i class="bi bi-shield-check me-2"></i>Chính sách bảo hành
+                    </h2>
+                    <p>Chào mừng quý khách đến với chính sách bảo hành của QTTechzone. Chúng tôi cam kết mang đến dịch vụ bảo hành tốt nhất cho các sản phẩm công nghệ.</p>
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item bg-transparent px-0"><i class="bi bi-check2-circle text-success me-2"></i>Bảo hành chính hãng 12-24 tháng tùy dòng sản phẩm.</li>
+                        <li class="list-group-item bg-transparent px-0"><i class="bi bi-check2-circle text-success me-2"></i>Hỗ trợ kỹ thuật trọn đời máy.</li>
+                        <li class="list-group-item bg-transparent px-0"><i class="bi bi-check2-circle text-success me-2"></i>Thay thế linh kiện chính hãng 100%.</li>
+                    </ul>
+                </section>
+
+                <hr class="my-5">
+
+                <section id="return" class="mb-5 pt-4">
+                    <h2 class="fw-bold mb-4" style="color: var(--primary);">
+                        <i class="bi bi-arrow-left-right me-2"></i>Chính sách đổi trả
+                    </h2>
+                    <p>Trong vòng 30 ngày kể từ ngày mua hàng, nếu sản phẩm có lỗi từ nhà sản xuất, quý khách sẽ được hỗ trợ đổi sản phẩm mới.</p>
+                    <div class="alert alert-info border-0 shadow-sm">
+                        <i class="bi bi-info-circle me-2"></i>Sản phẩm đổi trả phải còn nguyên hộp, phụ kiện và không bị trầy xước.
+                    </div>
+                </section>
+
+                <hr class="my-5">
+
+                <section id="shipping" class="mb-5 pt-4">
+                    <h2 class="fw-bold mb-4" style="color: var(--primary);">
+                        <i class="bi bi-truck me-2"></i>Chính sách giao hàng
+                    </h2>
+                    <p>Chúng tôi cung cấp dịch vụ giao hàng toàn quốc nhanh chóng và an toàn.</p>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 bg-light">
+                                <h6 class="fw-bold mb-2">Nội thành TP.HCM</h6>
+                                <p class="mb-0 small">Giao nhanh trong 2h-4h. Miễn phí với đơn hàng từ 1 triệu đồng.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 bg-light">
+                                <h6 class="fw-bold mb-2">Toàn quốc</h6>
+                                <p class="mb-0 small">Giao hàng từ 2-5 ngày qua các đối tác GHTK, Viettel Post.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <hr class="my-5">
+
+                <section id="privacy" class="pt-4">
+                    <h2 class="fw-bold mb-4" style="color: var(--primary);">
+                        <i class="bi bi-lock me-2"></i>Bảo mật thông tin
+                    </h2>
+                    <p>QTTechzone tôn trọng và cam kết bảo vệ thông tin cá nhân của khách hàng. Chúng tôi sử dụng các biện pháp bảo mật hàng đầu để đảm bảo dữ liệu của bạn không bị rò rỉ.</p>
+                    <p class="text-muted small">Mọi thắc mắc xin vui lòng liên hệ hotline: 1900 1234</p>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

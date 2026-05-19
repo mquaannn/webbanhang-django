@@ -1,0 +1,204 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+{% load static %}
+
+{% block title %}{% if selected_category %}{{ selected_category.name }} - {% endif %}Sản phẩm - QTTechzone{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<div style="background:var(--surface);border-bottom:1px solid var(--border);">
+    <div class="container py-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0" style="font-size:0.85rem;">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none" style="color:var(--text-secondary);">Trang chủ</a></li>
+                {% if selected_category %}
+                <li class="breadcrumb-item"><a href="{% url 'product_list' %}" class="text-decoration-none" style="color:var(--text-secondary);">Sản phẩm</a></li>
+                <li class="breadcrumb-item active" style="color:var(--primary);">{{ selected_category.name }}</li>
+                {% else %}
+                <li class="breadcrumb-item active" style="color:var(--primary);">Tất cả sản phẩm</li>
+                {% endif %}
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container section-py">
+    <div class="row g-4">
+
+        <!-- ===== SIDEBAR FILTER ===== -->
+        <div class="col-lg-3">
+            <div class="card-soft p-4" style="position:sticky;top:90px;">
+
+                <!-- Categories -->
+                <h6 class="fw-bold mb-3" style="color:var(--text-primary);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;">
+                    <i class="bi bi-grid me-2" style="color:var(--primary);"></i>Danh Mục
+                </h6>
+                <ul class="list-unstyled mb-4">
+                    <li class="mb-1">
+                        <a href="{% url 'product_list' %}"
+                           class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none {% if not selected_category %}fw-semibold{% endif %}"
+                           style="{% if not selected_category %}background:var(--primary-ghost);color:var(--primary);{% else %}color:var(--text-secondary);{% endif %}font-size:0.9rem;transition:var(--transition-fast);">
+                            <i class="bi bi-collection"></i> Tất cả sản phẩm
+                        </a>
+                    </li>
+                    {% for cat in categories %}
+                    <li class="mb-1">
+                        <a href="?category={{ cat.slug }}"
+                           class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none {% if selected_category.id == cat.id %}fw-semibold{% endif %}"
+                           style="{% if selected_category.id == cat.id %}background:var(--primary-ghost);color:var(--primary);{% else %}color:var(--text-secondary);{% endif %}font-size:0.9rem;transition:var(--transition-fast);">
+                            {% if cat.icon %}<i class="{{ cat.icon }}"></i>{% else %}<i class="bi bi-box"></i>{% endif %}
+                            {{ cat.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <hr style="border-color:var(--border);margin:1.25rem 0;">
+
+                <!-- Price Filter -->
+                <h6 class="fw-bold mb-3" style="color:var(--text-primary);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;">
+                    <i class="bi bi-funnel me-2" style="color:var(--primary);"></i>Lọc Theo Giá
+                </h6>
+                <form action="{% url 'product_list' %}" method="GET" id="price-filter-form">
+                    {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+
+                    <div class="mb-2">
+                        <label class="form-label" style="font-size:0.8rem;">Giá từ (₫)</label>
+                        <input type="number" class="form-control form-control-sm" name="min_price"
+                               placeholder="0" value="{{ min_price }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" style="font-size:0.8rem;">Giá đến (₫)</label>
+                        <input type="number" class="form-control form-control-sm" name="max_price"
+                               placeholder="Không giới hạn" value="{{ max_price }}">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-check2 me-1"></i>Áp dụng
+                    </button>
+                    {% if min_price or max_price %}
+                    <a href="{% url 'product_list' %}{% if selected_category %}?category={{ selected_category.slug }}{% endif %}"
+                       class="btn btn-sm w-100 mt-2" style="background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);">
+                        <i class="bi bi-x me-1"></i>Xóa bộ lọc
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <!-- ===== PRODUCT GRID ===== -->
+        <div class="col-lg-9">
+
+            <!-- Toolbar -->
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+                <div>
+                    {% if search_query %}
+                    <h1 class="mb-0" style="font-size:1.25rem;font-weight:700;color:var(--text-primary);">
+                        Kết quả: "<span style="color:var(--primary);">{{ search_query }}</span>"
+                        <span style="font-size:0.9rem;font-weight:400;color:var(--text-muted);">({{ total_results }} sản phẩm)</span>
+                    </h1>
+                    {% else %}
+                    <p class="mb-0" style="color:var(--text-secondary);font-size:0.9rem;">
+                        Hiển thị <strong style="color:var(--text-primary);">{{ total_results }}</strong> sản phẩm
+                        {% if selected_category %}trong <strong style="color:var(--primary);">{{ selected_category.name }}</strong>{% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+                <form action="{% url 'product_list' %}" method="GET" id="sort-form">
+                    {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+                    {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+                    {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="font-size:0.85rem;color:var(--text-muted);white-space:nowrap;">Sắp xếp:</span>
+                        <select class="form-select form-select-sm" name="sort" style="min-width:160px;"
+                                onchange="document.getElementById('sort-form').submit();">
+                            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Mới nhất</option>
+                            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Giá: Thấp → Cao</option>
+                            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Giá: Cao → Thấp</option>
+                            <option value="name" {% if sort == 'name' %}selected{% endif %}>Tên: A → Z</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Products -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
+                {% for product in products %}
+                <div class="col">
+                    <div class="product-card position-relative">
+                        {% if product.discount_price %}
+                        <span class="badge-sale">-{{ product.discount_percent }}%</span>
+                        {% endif %}
+
+                        <a href="{% url 'product_detail' product.slug %}" class="text-decoration-none">
+                            <div class="product-img-wrap">
+                                {% if product.image %}
+                                    <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+                                {% else %}
+                                    <div class="w-100 h-100 d-flex align-items-center justify-content-center" style="color:var(--text-muted);">
+                                        <i class="bi bi-image" style="font-size:3rem;"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <p class="product-category">{{ product.category.name }}</p>
+                                <h3 class="product-title">{{ product.name }}</h3>
+                                <div class="d-flex align-items-center flex-wrap">
+                                    <span class="product-price">{{ product.final_price|currency }}₫</span>
+                                    {% if product.discount_price %}
+                                    <span class="product-price-old">{{ product.price|currency }}₫</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-5">
+                    <div style="background:var(--surface);border-radius:var(--radius-xl);padding:3rem;border:1px solid var(--border);">
+                        <i class="bi bi-search" style="font-size:3rem;color:var(--text-muted);display:block;margin-bottom:1rem;"></i>
+                        <h4 style="color:var(--text-primary);">Không tìm thấy sản phẩm nào!</h4>
+                        <p style="color:var(--text-muted);">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
+                        <a href="{% url 'product_list' %}" class="btn btn-primary mt-2">
+                            <i class="bi bi-arrow-left me-2"></i>Xem tất cả sản phẩm
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav class="mt-5" aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

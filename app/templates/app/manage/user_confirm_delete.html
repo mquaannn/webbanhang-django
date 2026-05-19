@@ -1,0 +1,23 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Xóa tài khoản{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-body text-center py-4">
+                    <h4>Bạn có chắc muốn xóa tài khoản này?</h4>
+                    <p><strong>{{ object.username }}</strong></p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <a href="{% url 'manage_user_list' %}" class="btn btn-light">Hủy</a>
+                        <button class="btn btn-danger">Xóa</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Quản lý danh mục{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-diagram-3"></i> Quản lý Danh mục & Danh mục phụ</h2>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-dark">Dashboard</a>
+            <a href="{% url 'manage_category_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Thêm danh mục</a>
+        </div>
+    </div>
+
+    <form class="row g-2 mb-3" method="get">
+        <div class="col-md-6"><input class="form-control" name="q" value="{{ search_query }}" placeholder="Tìm tên danh mục..."></div>
+        <div class="col-md-3">
+            <select name="kind" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="parent" {% if kind == 'parent' %}selected{% endif %}>Danh mục cha</option>
+                <option value="child" {% if kind == 'child' %}selected{% endif %}>Danh mục phụ</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid"><button class="btn btn-outline-primary">Lọc</button></div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>ID</th><th>Tên</th><th>Danh mục cha</th><th>Số sản phẩm</th><th></th></tr></thead>
+                <tbody>
+                    {% for category in categories %}
+                    <tr>
+                        <td>{{ category.id }}</td>
+                        <td>{{ category.name }}</td>
+                        <td>{% if category.parent %}{{ category.parent.name }}{% else %}<span class="badge bg-secondary">Cha</span>{% endif %}</td>
+                        <td>{{ category.product_total }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'manage_category_update' category.id %}" class="btn btn-sm btn-outline-primary">Sửa</a>
+                            <a href="{% url 'manage_category_delete' category.id %}" class="btn btn-sm btn-outline-danger">Xóa</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-3">Không có danh mục.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&kind={{ kind }}">Trang trước</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Trang trước</span></li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}&q={{ search_query }}&kind={{ kind }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&kind={{ kind }}">Trang sau</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Trang sau</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

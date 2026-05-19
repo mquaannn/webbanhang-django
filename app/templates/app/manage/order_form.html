@@ -1,0 +1,51 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>{{ title }}</h2>
+                <a href="{% url 'manage_order_list' %}" class="btn btn-outline-secondary">Quay lại</a>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3"><label class="form-label">Trạng thái đơn hàng</label>{{ form.status }}</div>
+                        <div class="mb-3"><label class="form-label">Trạng thái thanh toán</label>{{ form.payment_status }}</div>
+                        <div class="form-check form-switch mb-3">{{ form.is_paid }} <label class="form-check-label" for="{{ form.is_paid.id_for_label }}">Đánh dấu đã thanh toán</label></div>
+                        <div class="mb-3"><label class="form-label">Ghi chú</label>{{ form.note }}</div>
+                        <button class="btn btn-primary"><i class="bi bi-save"></i> Lưu cập nhật</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-header">Chi tiết đơn hàng</div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Khách hàng:</strong> {{ object.fullname }}</p>
+                    <p class="mb-1"><strong>SĐT:</strong> {{ object.phone }}</p>
+                    <p class="mb-1"><strong>Địa chỉ:</strong> {{ object.address }}, {{ object.city }}</p>
+                    <p class="mb-3"><strong>Tổng tiền:</strong> {{ object.total_price|currency }} đ</p>
+                    <h6>Sản phẩm</h6>
+                    <ul class="list-group">
+                        {% for item in order_items %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>{{ item.product_name }} x{{ item.quantity }}</span>
+                            <strong>{{ item.subtotal|currency }} đ</strong>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center">Không có sản phẩm.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

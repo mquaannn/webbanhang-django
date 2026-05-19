@@ -1,0 +1,1186 @@
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.contrib import messages
+from django.http import JsonResponse, HttpResponse
+from django.db.models import Q, Count
+from django.conf import settings
+from django.core.cache import cache
+from django.forms.models import model_to_dict
+from django.core.serializers.json import DjangoJSONEncoder
+import json
+from .models import Category, Product, Cart, CartItem, Order, OrderItem, UserProfile, Review, AdminActionLog
+from .forms import (
+    LoginForm, RegisterForm, ProfileForm, CheckoutForm, PasswordChangeForm, ProductForm,
+    CategoryForm, AdminUserForm, OrderAdminForm, AdminUserCreateForm
+)
+from .vnpay import VNPay
+from .momo import MoMo
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.urls import reverse_lazy
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.paginator import Paginator
+
+
+# ─── Helpers ─────────────────────────────────────────────────────────────────
+def get_cart_count(request):
+    if request.user.is_authenticated:
+        cart, _ = Cart.objects.get_or_create(user=request.user)
+        return cart.total_items
+    return 0
+
+
+def get_client_ip(request):
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '')
+
+
+def is_rate_limited(key, limit, window_seconds):
+    attempts = cache.get(key, 0)
+    if attempts >= limit:
+        return True
+    cache.set(key, attempts + 1, timeout=window_seconds)
+    return False
+
+
+def model_snapshot(instance, fields):
+    if not instance:
+        return None
+    raw = model_to_dict(instance, fields=fields)
+    return json.loads(json.dumps(raw, cls=DjangoJSONEncoder))
+
+
+def log_admin_action(request, action, target_type, target_id='', description='', before_data=None, after_data=None):
+    if request.user.is_authenticated and request.user.is_staff:
+        AdminActionLog.objects.create(
+            admin_user=request.user,
+            action=action,
+            target_type=target_type,
+            target_id=str(target_id) if target_id else '',
+            description=description,
+            before_data=before_data,
+            after_data=after_data,
+        )
+
+
+# ─── Home ────────────────────────────────────────────────────────────────────
+def home(request):
+    categories = Category.objects.all()[:8]
+    featured_products = Product.objects.filter(is_featured=True, is_active=True)[:8]
+    new_arrivals = Product.objects.filter(is_active=True).order_by('-created_at')[:8]
+    context = {
+        'categories': categories,
+        'featured_products': featured_products,
+        'new_arrivals': new_arrivals,
+        'cart_count': get_cart_count(request),
+    }
+    return render(request, 'app/home.html', context)
+
+
+# ─── Products ─────────────────────────────────────────────────────────────────
+def product_list(request):
+    products = Product.objects.filter(is_active=True).select_related('category')
+    categories = Category.objects.all()
+
+    category_slug = request.GET.get('category', '')
+    search_query = request.GET.get('q', '').strip()
+    sort = request.GET.get('sort', 'newest')
+    min_price = request.GET.get('min_price', '')
+    max_price = request.GET.get('max_price', '')
+
+    selected_category = None
+    if category_slug:
+        selected_category = get_object_or_404(Category, slug=category_slug)
+        products = products.filter(category=selected_category)
+
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query) |
+            Q(brand__icontains=search_query) |
+            Q(description__icontains=search_query)
+        )
+
+    if min_price:
+        try:
+            mp = float(min_price)
+            products = products.filter(
+                Q(discount_price__isnull=True, price__gte=mp) |
+                Q(discount_price__isnull=False, discount_price__gte=mp)
+            )
+        except ValueError:
+            pass
+    if max_price:
+        try:
+            mp = float(max_price)
+            products = products.filter(
+                Q(discount_price__isnull=True, price__lte=mp) |
+                Q(discount_price__isnull=False, discount_price__lte=mp)
+            )
+        except ValueError:
+            pass
+
+    sort_map = {
+        'newest': '-created_at',
+        'oldest': 'created_at',
+        'name': 'name',
+        'price_asc': 'price',
+        'price_desc': '-price',
+    }
+    products = products.order_by(sort_map.get(sort, '-created_at'))
+
+    paginator = Paginator(products, 8)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        'products': page_obj,  # Pass page_obj instead of queryset
+        'page_obj': page_obj,
+        'categories': categories,
+        'selected_category': selected_category,
+        'search_query': search_query,
+        'sort': sort,
+        'min_price': min_price,
+        'max_price': max_price,
+        'cart_count': get_cart_count(request),
+        'total_results': paginator.count,
+    }
+    return render(request, 'app/product_list.html', context)
+
+
+def product_detail(request, slug):
+    product = get_object_or_404(Product, slug=slug, is_active=True)
+    
+    if request.method == 'POST' and request.user.is_authenticated:
+        try:
+            rating = int(request.POST.get('rating', 5))
+        except ValueError:
+            rating = 5
+        comment = request.POST.get('comment', '').strip()
+        if comment:
+            Review.objects.create(product=product, user=request.user, rating=rating, comment=comment)
+            messages.success(request, 'Cảm ơn bạn đã đánh giá sản phẩm!')
+            return redirect('product_detail', slug=product.slug)
+
+    reviews = product.reviews.all()
+    avg_rating = sum([r.rating for r in reviews]) / reviews.count() if reviews.exists() else 0
+
+    related_products = Product.objects.filter(
+        category=product.category, is_active=True
+    ).exclude(id=product.id)[:4]
+
+    images = [img for img in [product.image, product.image2, product.image3] if img]
+
+    context = {
+        'product': product,
+        'related_products': related_products,
+        'images': images,
+        'reviews': reviews,
+        'avg_rating': round(avg_rating, 1),
+        'cart_count': get_cart_count(request),
+    }
+    return render(request, 'app/product_detail.html', context)
+
+
+# ─── Cart ─────────────────────────────────────────────────────────────────────
+@login_required
+def cart_view(request):
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+    items = cart.items.select_related('product').all()
+    context = {
+        'cart': cart,
+        'items': items,
+        'cart_count': cart.total_items,
+    }
+    return render(request, 'app/cart.html', context)
+
+
+@login_required
+def add_to_cart(request, product_id):
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    if not product.is_in_stock:
+        messages.error(request, 'Sản phẩm đã hết hàng!')
+        return redirect('product_detail', slug=product.slug)
+
+    quantity = int(request.POST.get('quantity', 1))
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+
+    current_item = CartItem.objects.filter(cart=cart, product=product).first()
+    current_qty = current_item.quantity if current_item else 0
+    if current_qty + quantity > product.stock:
+        messages.error(request, f'Không đủ hàng. Sản phẩm {product.name} chỉ còn {product.stock} trong kho.')
+        return redirect('product_detail', slug=product.slug)
+
+    item, created = CartItem.objects.get_or_create(
+        cart=cart, product=product,
+        defaults={'quantity': quantity}
+    )
+    if not created:
+        item.quantity += quantity
+        item.save()
+
+    messages.success(request, f'Đã thêm <strong>{product.name}</strong> vào giỏ hàng!')
+    return redirect('cart')
+
+
+@login_required
+def update_cart(request, item_id):
+    item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
+    action = request.GET.get('action')
+
+    if action == 'plus':
+        if item.quantity + 1 > item.product.stock:
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({'error': 'Vượt quá số lượng tồn kho', 'quantity': item.quantity})
+            messages.error(request, f'Không đủ hàng. Sản phẩm này chỉ còn {item.product.stock} trong kho.')
+        else:
+            item.quantity += 1
+            item.save()
+    elif action == 'minus':
+        if item.quantity > 1:
+            item.quantity -= 1
+            item.save()
+        else:
+            item.delete()
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                cart, _ = Cart.objects.get_or_create(user=request.user)
+                return JsonResponse({
+                    'removed': True,
+                    'total': float(cart.total_price),
+                    'total_items': cart.total_items,
+                })
+            return redirect('cart')
+    elif action == 'set':
+        # Direct quantity input support
+        try:
+            qty = int(request.GET.get('qty', 1))
+            if qty < 1:
+                item.delete()
+                cart, _ = Cart.objects.get_or_create(user=request.user)
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({'removed': True, 'total': float(cart.total_price), 'total_items': cart.total_items})
+                return redirect('cart')
+            else:
+                if qty > item.product.stock:
+                    qty = item.product.stock
+                item.quantity = qty
+                item.save()
+        except (ValueError, TypeError):
+            pass
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        cart, _ = Cart.objects.get_or_create(user=request.user)
+        refreshed_item = CartItem.objects.filter(id=item_id).first()
+        return JsonResponse({
+            'removed': False,
+            'quantity': refreshed_item.quantity if refreshed_item else 0,
+            'subtotal': float(refreshed_item.subtotal) if refreshed_item else 0,
+            'total': float(cart.total_price),
+            'total_items': cart.total_items,
+        })
+    return redirect('cart')
+
+
+@login_required
+def remove_from_cart(request, item_id):
+    item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
+    item.delete()
+    messages.success(request, 'Đã xóa sản phẩm khỏi giỏ hàng.')
+    return redirect('cart')
+
+
+# ─── Checkout & Order ─────────────────────────────────────────────────────────
+@login_required
+def checkout(request):
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+    items = cart.items.select_related('product').all()
+
+    if not items.exists():
+        messages.warning(request, 'Giỏ hàng của bạn đang trống!')
+        return redirect('cart')
+
+    profile = getattr(request.user, 'profile', None)
+    initial = {
+        'fullname': request.user.get_full_name() or request.user.username,
+        'phone': profile.phone if profile else '',
+        'address': profile.address if profile else '',
+        'city': profile.city if profile else '',
+    }
+
+    if request.method == 'POST':
+        form = CheckoutForm(request.POST)
+        if form.is_valid():
+            # Check stock limits first
+            for item in items:
+                if item.quantity > item.product.stock:
+                    messages.error(request, f'Sản phẩm {item.product.name} chỉ còn {item.product.stock} trong kho. Vui lòng cập nhật lại.')
+                    return redirect('cart')
+
+            payment_method = form.cleaned_data['payment_method']
+            order = form.save(commit=False)
+            order.user = request.user
+            order.total_price = cart.total_price
+
+            if payment_method in ('vnpay', 'momo'):
+                # Save order as pending
+                order.payment_status = 'pending'
+                order.save()
+                for item in items:
+                    # Deduct stock
+                    item.product.stock -= item.quantity
+                    item.product.save()
+                    OrderItem.objects.create(
+                        order=order,
+                        product=item.product,
+                        product_name=item.product.name,
+                        product_price=item.product.final_price,
+                        quantity=item.quantity,
+                    )
+
+                if payment_method == 'vnpay':
+                    vnpay_config = {
+                        'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
+                        'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
+                        'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
+                        'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
+                    }
+                    gateway = VNPay(vnpay_config)
+                    ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
+                    pay_url = gateway.get_payment_url(
+                        order_id=order.id,
+                        amount=int(order.total_price),
+                        order_desc=f'Thanh toan don hang #{order.id}',
+                        ip_addr=ip,
+                    )
+                    return redirect(pay_url)
+
+                elif payment_method == 'momo':
+                    momo_config = {
+                        'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
+                        'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
+                        'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
+                        'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
+                        'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
+                    }
+                    gateway = MoMo(momo_config)
+                    pay_url = gateway.get_payment_url(
+                        order_id=order.id,
+                        amount=int(order.total_price),
+                        order_desc=f'Thanh toan don hang #{order.id}',
+                    )
+                    if pay_url:
+                        return redirect(pay_url)
+                    else:
+                        order.payment_status = 'failed'
+                        order.save()
+                        for order_item in order.items.all():
+                            if order_item.product:
+                                order_item.product.stock += order_item.quantity
+                                order_item.product.save()
+                        messages.error(request, 'Không thể kết nối tới MoMo. Vui lòng thử lại.')
+                        return redirect('checkout')
+            else:
+                # COD / Transfer — complete immediately
+                order.payment_status = 'pending'
+                order.save()
+                for item in items:
+                    item.product.stock -= item.quantity
+                    item.product.save()
+                    OrderItem.objects.create(
+                        order=order,
+                        product=item.product,
+                        product_name=item.product.name,
+                        product_price=item.product.final_price,
+                        quantity=item.quantity,
+                    )
+                cart.items.all().delete()
+                messages.success(request, 'Đặt hàng thành công!')
+                return redirect('order_success', order_id=order.id)
+    else:
+        form = CheckoutForm(initial=initial)
+
+    context = {'form': form, 'cart': cart, 'items': items, 'cart_count': cart.total_items}
+    return render(request, 'app/checkout.html', context)
+
+
+@login_required
+def order_success(request, order_id):
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+    return render(request, 'app/order_success.html', {'order': order, 'cart_count': get_cart_count(request)})
+
+
+# ─── VNPay Return ─────────────────────────────────────────────────────────────
+def vnpay_return(request):
+    """Handle VNPay redirect after payment (both success and failure)."""
+    params = request.GET.dict()
+    vnpay_config = {
+        'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
+        'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
+        'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
+        'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
+    }
+    gateway = VNPay(vnpay_config)
+    is_valid = gateway.verify_return(params)
+    response_code = params.get('vnp_ResponseCode', '')
+    order_id = params.get('vnp_TxnRef', '')
+    txn_id = params.get('vnp_TransactionNo', '')
+
+    try:
+        order = Order.objects.get(id=order_id)
+    except Order.DoesNotExist:
+        messages.error(request, 'Không tìm thấy đơn hàng.')
+        return redirect('home')
+
+    if is_valid and response_code == '00':
+        order.payment_status = 'paid'
+        order.is_paid = True
+        order.payment_id = txn_id
+        order.save()
+        # Clear only ordered items from cart
+        cart, _ = Cart.objects.get_or_create(user=order.user)
+        ordered_product_ids = order.items.values_list('product_id', flat=True)
+        cart.items.filter(product_id__in=ordered_product_ids).delete()
+        messages.success(request, f'Thanh toán VNPay thành công! Mã giao dịch: {txn_id}')
+        return redirect('order_success', order_id=order.id)
+    else:
+        order.payment_status = 'failed'
+        order.save()
+        for order_item in order.items.all():
+            if order_item.product:
+                order_item.product.stock += order_item.quantity
+                order_item.product.save()
+        messages.error(request, 'Thanh toán VNPay thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
+        return redirect('payment_failed', order_id=order.id)
+
+
+# ─── MoMo Return ──────────────────────────────────────────────────────────────
+def momo_return(request):
+    """Handle MoMo redirect after payment."""
+    params = request.GET.dict()
+    momo_config = {
+        'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
+        'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
+        'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
+        'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
+        'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
+    }
+    gateway = MoMo(momo_config)
+    is_valid = gateway.verify_return(params)
+    result_code = params.get('resultCode', '')
+    order_ref = params.get('orderId', '')     # e.g. 'ORDER-5-abc12345'
+    txn_id = params.get('transId', '')
+
+    # Extract original order ID from the compound orderId
+    try:
+        order_id = int(order_ref.split('-')[1])
+        order = Order.objects.get(id=order_id)
+    except (IndexError, ValueError, Order.DoesNotExist):
+        messages.error(request, 'Không tìm thấy đơn hàng.')
+        return redirect('home')
+
+    if is_valid and result_code == '0':
+        order.payment_status = 'paid'
+        order.is_paid = True
+        order.payment_id = str(txn_id)
+        order.save()
+        cart, _ = Cart.objects.get_or_create(user=order.user)
+        ordered_product_ids = order.items.values_list('product_id', flat=True)
+        cart.items.filter(product_id__in=ordered_product_ids).delete()
+        messages.success(request, f'Thanh toán MoMo thành công! Mã giao dịch: {txn_id}')
+        return redirect('order_success', order_id=order.id)
+    else:
+        order.payment_status = 'failed'
+        order.save()
+        for order_item in order.items.all():
+            if order_item.product:
+                order_item.product.stock += order_item.quantity
+                order_item.product.save()
+        messages.error(request, 'Thanh toán MoMo thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
+        return redirect('payment_failed', order_id=order.id)
+
+
+def momo_notify(request):
+    """MoMo IPN endpoint — just returns 200 OK (real verification done on return URL)."""
+    return HttpResponse(status=200)
+
+
+@login_required
+def payment_failed(request, order_id):
+    """Show payment failure page with option to retry or return to cart."""
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+    return render(request, 'app/payment_failed.html', {'order': order, 'cart_count': get_cart_count(request)})
+
+
+# ─── Authentication ───────────────────────────────────────────────────────────
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+    if request.method == 'POST':
+        ip = get_client_ip(request) or 'unknown'
+        rate_key = f"login_attempts:{ip}"
+        if is_rate_limited(rate_key, limit=10, window_seconds=300):
+            messages.error(request, 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 5 phút.')
+            return redirect('login')
+        form = LoginForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            cache.delete(rate_key)
+            messages.success(request, f'Chào mừng trở lại, <strong>{user.first_name or user.username}</strong>!')
+            return redirect(request.GET.get('next', 'home'))
+        else:
+            messages.error(request, 'Tên đăng nhập hoặc mật khẩu không đúng.')
+    else:
+        form = LoginForm(request)
+    return render(request, 'app/login.html', {'form': form})
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+    if request.method == 'POST':
+        form = RegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            
+            profile = UserProfile.objects.create(user=user)
+            identifier = form.cleaned_data.get('identifier')
+            if identifier and '@' not in identifier:
+                profile.phone = identifier
+                profile.save()
+                
+            login(request, user, backend='app.backends.EmailOrPhoneBackend')
+            messages.success(request, 'Đăng ký thành công! Chào mừng bạn đến với TechZone.')
+            return redirect('home')
+    else:
+        form = RegisterForm()
+    return render(request, 'app/register.html', {'form': form})
+
+
+def logout_view(request):
+    logout(request)
+    messages.info(request, 'Bạn đã đăng xuất thành công.')
+    return redirect('home')
+
+
+# ─── Profile ──────────────────────────────────────────────────────────────────
+@login_required
+def profile_view(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    orders = request.user.orders.prefetch_related('items').all()
+    active_tab = request.GET.get('tab', 'info')
+
+    profile_form = ProfileForm(instance=profile, initial={
+        'first_name': request.user.first_name,
+        'email': request.user.email,
+    })
+    password_form = PasswordChangeForm()
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'update_profile':
+            active_tab = 'info'
+            profile_form = ProfileForm(request.POST, request.FILES, instance=profile, initial={
+                'first_name': request.user.first_name,
+                'email': request.user.email,
+            })
+            if profile_form.is_valid():
+                request.user.first_name = request.POST.get('first_name', '')
+                request.user.email = request.POST.get('email', '')
+                request.user.save()
+                profile_form.save()
+                messages.success(request, 'Cập nhật thông tin thành công!')
+                return redirect(f"{reverse_lazy('profile')}?tab=info")
+
+        elif action == 'change_password':
+            active_tab = 'password'
+            password_form = PasswordChangeForm(request.POST)
+            if password_form.is_valid():
+                old_pw = password_form.cleaned_data['old_password']
+                new_pw1 = password_form.cleaned_data['new_password1']
+                new_pw2 = password_form.cleaned_data['new_password2']
+                if not request.user.check_password(old_pw):
+                    messages.error(request, 'Mật khẩu hiện tại không đúng.')
+                elif new_pw1 != new_pw2:
+                    messages.error(request, 'Mật khẩu mới không khớp.')
+                elif len(new_pw1) < 8:
+                    messages.error(request, 'Mật khẩu phải có ít nhất 8 ký tự.')
+                else:
+                    request.user.set_password(new_pw1)
+                    request.user.save()
+                    update_session_auth_hash(request, request.user)
+                    messages.success(request, 'Đổi mật khẩu thành công!')
+                    return redirect(f"{reverse_lazy('profile')}?tab=password")
+
+    context = {
+        'profile': profile,
+        'orders': orders,
+        'profile_form': profile_form,
+        'password_form': password_form,
+        'active_tab': active_tab,
+        'cart_count': get_cart_count(request),
+    }
+    return render(request, 'app/profile.html', context)
+
+
+@login_required
+def order_history_detail(request, order_id):
+    order = get_object_or_404(
+        Order.objects.prefetch_related('items__product'),
+        id=order_id,
+        user=request.user,
+    )
+    context = {
+        'order': order,
+        'cart_count': get_cart_count(request),
+    }
+    return render(request, 'app/order_history_detail.html', context)
+
+
+# ─── Product Management (CRUD) ────────────────────────────────────────────────
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def dispatch(self, request, *args, **kwargs):
+        # Protect admin endpoints from brute-force/abusive requests.
+        if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
+            ip = get_client_ip(request) or 'unknown'
+            rate_key = f"manage_write:{request.user.id}:{ip}"
+            if is_rate_limited(rate_key, limit=120, window_seconds=300):
+                messages.error(request, 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.')
+                return redirect('admin_dashboard')
+        return super().dispatch(request, *args, **kwargs)
+
+    def handle_no_permission(self):
+        messages.error(self.request, 'Bạn không có quyền truy cập khu vực quản trị.')
+        return redirect('home')
+
+
+class AdminActionLogListView(StaffRequiredMixin, ListView):
+    model = AdminActionLog
+    template_name = 'app/manage/log_list.html'
+    context_object_name = 'logs'
+    paginate_by = 20
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        return context
+
+
+def policies_view(request):
+    return render(request, 'app/policies.html', {
+        'cart_count': get_cart_count(request)
+    })
+
+
+class ProductListView(StaffRequiredMixin, ListView):
+    model = Product
+    template_name = 'app/manage/product_list.html'
+    context_object_name = 'products'
+    paginate_by = 10
+    
+    def get_queryset(self):
+        queryset = Product.objects.select_related('category').all().order_by('-created_at')
+        q = self.request.GET.get('q', '').strip()
+        category = self.request.GET.get('category', '').strip()
+        status = self.request.GET.get('status', '').strip()
+        min_price = self.request.GET.get('min_price', '').strip()
+        max_price = self.request.GET.get('max_price', '').strip()
+        if q:
+            queryset = queryset.filter(
+                Q(name__icontains=q) |
+                Q(brand__icontains=q) |
+                Q(category__name__icontains=q)
+            )
+        if category:
+            queryset = queryset.filter(category_id=category)
+        if status == 'active':
+            queryset = queryset.filter(is_active=True)
+        elif status == 'inactive':
+            queryset = queryset.filter(is_active=False)
+        if min_price:
+            try:
+                queryset = queryset.filter(price__gte=float(min_price))
+            except ValueError:
+                pass
+        if max_price:
+            try:
+                queryset = queryset.filter(price__lte=float(max_price))
+            except ValueError:
+                pass
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['selected_category'] = self.request.GET.get('category', '').strip()
+        context['status_filter'] = self.request.GET.get('status', '').strip()
+        context['min_price'] = self.request.GET.get('min_price', '').strip()
+        context['max_price'] = self.request.GET.get('max_price', '').strip()
+        context['categories'] = Category.objects.filter(parent__isnull=True).order_by('name')
+        return context
+
+
+class ProductCreateView(StaffRequiredMixin, CreateView):
+    model = Product
+    form_class = ProductForm
+    template_name = 'app/manage/product_form.html'
+    success_url = reverse_lazy('manage_product_list')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Thêm sản phẩm thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='create',
+            target_type='product',
+            target_id=self.object.id,
+            description=f"Tạo sản phẩm {self.object.name}",
+            after_data=model_snapshot(
+                self.object,
+                ['category', 'name', 'brand', 'price', 'discount_price', 'stock', 'is_featured', 'is_active']
+            ),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = 'Thêm sản phẩm mới'
+        return context
+
+
+class ProductUpdateView(StaffRequiredMixin, UpdateView):
+    model = Product
+    form_class = ProductForm
+    template_name = 'app/manage/product_form.html'
+    success_url = reverse_lazy('manage_product_list')
+
+    def form_valid(self, form):
+        old_data = model_snapshot(
+            self.get_object(),
+            ['category', 'name', 'brand', 'price', 'discount_price', 'stock', 'is_featured', 'is_active']
+        )
+        messages.success(self.request, "Cập nhật sản phẩm thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='update',
+            target_type='product',
+            target_id=self.object.id,
+            description=f"Cập nhật sản phẩm {self.object.name}",
+            before_data=old_data,
+            after_data=model_snapshot(
+                self.object,
+                ['category', 'name', 'brand', 'price', 'discount_price', 'stock', 'is_featured', 'is_active']
+            ),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = 'Chỉnh sửa sản phẩm'
+        return context
+
+
+class ProductDeleteView(StaffRequiredMixin, DeleteView):
+    model = Product
+    template_name = 'app/manage/product_confirm_delete.html'
+    success_url = reverse_lazy('manage_product_list')
+
+    def form_valid(self, form):
+        obj = self.get_object()
+        old_data = model_snapshot(
+            obj,
+            ['category', 'name', 'brand', 'price', 'discount_price', 'stock', 'is_featured', 'is_active']
+        )
+        log_admin_action(
+            self.request,
+            action='delete',
+            target_type='product',
+            target_id=obj.id,
+            description=f"Xóa sản phẩm {obj.name}",
+            before_data=old_data,
+        )
+        messages.success(self.request, "Xóa sản phẩm thành công!")
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+
+class AdminDashboardView(StaffRequiredMixin, ListView):
+    model = Product
+    template_name = 'app/manage/dashboard.html'
+    context_object_name = 'low_stock_products'
+    paginate_by = 5
+
+    def get_queryset(self):
+        return Product.objects.filter(is_active=True, stock__lte=5).order_by('stock', 'name')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['product_count'] = Product.objects.count()
+        context['category_count'] = Category.objects.count()
+        context['user_count'] = User.objects.count()
+        context['order_count'] = Order.objects.count()
+        context['pending_orders'] = Order.objects.filter(status='pending').count()
+        context['recent_orders'] = Order.objects.select_related('user').prefetch_related('items')[:5]
+        context['order_status_stats'] = Order.objects.values('status').annotate(total=Count('id'))
+        context['recent_logs'] = AdminActionLog.objects.select_related('admin_user')[:10]
+        return context
+
+
+class CategoryListView(StaffRequiredMixin, ListView):
+    model = Category
+    template_name = 'app/manage/category_list.html'
+    context_object_name = 'categories'
+    paginate_by = 10
+
+    def get_queryset(self):
+        queryset = Category.objects.select_related('parent').annotate(product_total=Count('products')).order_by('name')
+        q = self.request.GET.get('q', '').strip()
+        kind = self.request.GET.get('kind', '').strip()
+        if q:
+            queryset = queryset.filter(Q(name__icontains=q) | Q(parent__name__icontains=q))
+        if kind == 'parent':
+            queryset = queryset.filter(parent__isnull=True)
+        elif kind == 'child':
+            queryset = queryset.filter(parent__isnull=False)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['kind'] = self.request.GET.get('kind', '').strip()
+        return context
+
+
+class CategoryCreateView(StaffRequiredMixin, CreateView):
+    model = Category
+    form_class = CategoryForm
+    template_name = 'app/manage/category_form.html'
+    success_url = reverse_lazy('manage_category_list')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Thêm danh mục thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='create',
+            target_type='category',
+            target_id=self.object.id,
+            description=f"Tạo danh mục {self.object.name}",
+            after_data=model_snapshot(self.object, ['name', 'parent', 'slug', 'icon']),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = 'Thêm danh mục mới'
+        return context
+
+
+class CategoryUpdateView(StaffRequiredMixin, UpdateView):
+    model = Category
+    form_class = CategoryForm
+    template_name = 'app/manage/category_form.html'
+    success_url = reverse_lazy('manage_category_list')
+
+    def form_valid(self, form):
+        old_data = model_snapshot(self.get_object(), ['name', 'parent', 'slug', 'icon'])
+        messages.success(self.request, "Cập nhật danh mục thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='update',
+            target_type='category',
+            target_id=self.object.id,
+            description=f"Cập nhật danh mục {self.object.name}",
+            before_data=old_data,
+            after_data=model_snapshot(self.object, ['name', 'parent', 'slug', 'icon']),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = 'Chỉnh sửa danh mục'
+        return context
+
+
+class CategoryDeleteView(StaffRequiredMixin, DeleteView):
+    model = Category
+    template_name = 'app/manage/category_confirm_delete.html'
+    success_url = reverse_lazy('manage_category_list')
+
+    def form_valid(self, form):
+        obj = self.get_object()
+        old_data = model_snapshot(obj, ['name', 'parent', 'slug', 'icon'])
+        if obj.products.exists() or obj.subcategories.exists():
+            messages.error(
+                self.request,
+                'Không thể xóa danh mục đang chứa sản phẩm hoặc danh mục phụ. Hãy di chuyển dữ liệu trước khi xóa.'
+            )
+            return redirect('manage_category_list')
+        log_admin_action(
+            self.request,
+            action='delete',
+            target_type='category',
+            target_id=obj.id,
+            description=f"Xóa danh mục {obj.name}",
+            before_data=old_data,
+        )
+        messages.success(self.request, "Xóa danh mục thành công!")
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+
+class AdminUserListView(StaffRequiredMixin, ListView):
+    model = User
+    template_name = 'app/manage/user_list.html'
+    context_object_name = 'users'
+    paginate_by = 10
+
+    def get_queryset(self):
+        queryset = User.objects.select_related('profile').all().order_by('-date_joined')
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            queryset = queryset.filter(
+                Q(username__icontains=q) |
+                Q(first_name__icontains=q) |
+                Q(email__icontains=q) |
+                Q(profile__phone__icontains=q)
+            )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        return context
+
+
+class AdminUserCreateView(StaffRequiredMixin, CreateView):
+    model = User
+    form_class = AdminUserCreateForm
+    template_name = 'app/manage/user_form.html'
+    success_url = reverse_lazy('manage_user_list')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Tạo tài khoản {self.object.username} thành công!")
+        log_admin_action(
+            self.request,
+            action='create',
+            target_type='user',
+            target_id=self.object.id,
+            description=f"Tạo mới tài khoản {self.object.username}",
+            after_data=model_snapshot(self.object, ['username', 'email', 'is_staff'])
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = "Thêm người dùng mới"
+        return context
+
+
+class AdminUserUpdateView(StaffRequiredMixin, UpdateView):
+    model = User
+    form_class = AdminUserForm
+    template_name = 'app/manage/user_form.html'
+    success_url = reverse_lazy('manage_user_list')
+
+    def form_valid(self, form):
+        old_data = model_snapshot(self.get_object(), ['first_name', 'email', 'is_active', 'is_staff'])
+        messages.success(self.request, "Cập nhật tài khoản thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='update',
+            target_type='user',
+            target_id=self.object.id,
+            description=f"Cập nhật tài khoản {self.object.username}",
+            before_data=old_data,
+            after_data=model_snapshot(self.object, ['first_name', 'email', 'is_active', 'is_staff']),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = f"Chỉnh sửa tài khoản: {self.object.username}"
+        return context
+
+
+class AdminUserDeleteView(StaffRequiredMixin, DeleteView):
+    model = User
+    template_name = 'app/manage/user_confirm_delete.html'
+    success_url = reverse_lazy('manage_user_list')
+
+    def form_valid(self, form):
+        obj = self.get_object()
+        old_data = model_snapshot(obj, ['username', 'first_name', 'email', 'is_active', 'is_staff'])
+        if obj.id == self.request.user.id:
+            messages.error(self.request, "Bạn không thể tự xóa chính mình.")
+            return redirect('manage_user_list')
+        log_admin_action(
+            self.request,
+            action='delete',
+            target_type='user',
+            target_id=obj.id,
+            description=f"Xóa tài khoản {obj.username}",
+            before_data=old_data,
+        )
+        messages.success(self.request, "Xóa tài khoản thành công!")
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+
+class AdminOrderListView(StaffRequiredMixin, ListView):
+    model = Order
+    template_name = 'app/manage/order_list.html'
+    context_object_name = 'orders'
+    paginate_by = 10
+
+    def get_queryset(self):
+        queryset = Order.objects.select_related('user').all().order_by('-created_at')
+        q = self.request.GET.get('q', '').strip()
+        status = self.request.GET.get('status', '').strip()
+        payment_status = self.request.GET.get('payment_status', '').strip()
+        payment_method = self.request.GET.get('payment_method', '').strip()
+        min_total = self.request.GET.get('min_total', '').strip()
+        max_total = self.request.GET.get('max_total', '').strip()
+        if q:
+            queryset = queryset.filter(
+                Q(id__icontains=q) |
+                Q(user__username__icontains=q) |
+                Q(fullname__icontains=q) |
+                Q(phone__icontains=q)
+            )
+        if status:
+            queryset = queryset.filter(status=status)
+        if payment_status:
+            queryset = queryset.filter(payment_status=payment_status)
+        if payment_method:
+            queryset = queryset.filter(payment_method=payment_method)
+        if min_total:
+            try:
+                queryset = queryset.filter(total_price__gte=float(min_total))
+            except ValueError:
+                pass
+        if max_total:
+            try:
+                queryset = queryset.filter(total_price__lte=float(max_total))
+            except ValueError:
+                pass
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['status_filter'] = self.request.GET.get('status', '').strip()
+        context['payment_status_filter'] = self.request.GET.get('payment_status', '').strip()
+        context['payment_method_filter'] = self.request.GET.get('payment_method', '').strip()
+        context['min_total'] = self.request.GET.get('min_total', '').strip()
+        context['max_total'] = self.request.GET.get('max_total', '').strip()
+        context['status_choices'] = Order.STATUS_CHOICES
+        context['payment_status_choices'] = Order.PAYMENT_STATUS_CHOICES
+        context['payment_method_choices'] = Order.PAYMENT_CHOICES
+        return context
+
+
+class AdminOrderUpdateView(StaffRequiredMixin, UpdateView):
+    model = Order
+    form_class = OrderAdminForm
+    template_name = 'app/manage/order_form.html'
+    success_url = reverse_lazy('manage_order_list')
+
+    def form_valid(self, form):
+        old_data = model_snapshot(self.get_object(), ['status', 'payment_status', 'is_paid', 'note'])
+        
+        # Hoàn lại số lượng kho nếu đơn hàng bị hủy
+        if old_data and old_data['status'] != 'cancelled' and form.cleaned_data['status'] == 'cancelled':
+            for order_item in self.object.items.all():
+                if order_item.product:
+                    order_item.product.stock += order_item.quantity
+                    order_item.product.save()
+
+        messages.success(self.request, f"Cập nhật đơn hàng #{self.object.id} thành công!")
+        response = super().form_valid(form)
+        log_admin_action(
+            self.request,
+            action='update',
+            target_type='order',
+            target_id=self.object.id,
+            description=f"Cập nhật đơn hàng #{self.object.id}",
+            before_data=old_data,
+            after_data=model_snapshot(self.object, ['status', 'payment_status', 'is_paid', 'note']),
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = f"Cập nhật đơn hàng #{self.object.id}"
+        context['order_items'] = self.object.items.all()
+        return context
+
+
+class AdminActionLogListView(StaffRequiredMixin, ListView):
+    model = AdminActionLog
+    template_name = 'app/manage/log_list.html'
+    context_object_name = 'logs'
+    paginate_by = 15
+
+    def get_queryset(self):
+        queryset = AdminActionLog.objects.select_related('admin_user').all()
+        q = self.request.GET.get('q', '').strip()
+        action = self.request.GET.get('action', '').strip()
+        if q:
+            queryset = queryset.filter(
+                Q(admin_user__username__icontains=q) |
+                Q(description__icontains=q) |
+                Q(target_type__icontains=q) |
+                Q(target_id__icontains=q)
+            )
+        if action:
+            queryset = queryset.filter(action=action)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['action_filter'] = self.request.GET.get('action', '').strip()
+        context['action_choices'] = [('create', 'Tạo'), ('update', 'Cập nhật'), ('delete', 'Xóa')]
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+
+def policies_view(request):
+    return render(request, 'app/policies.html', {
+        'cart_count': get_cart_count(request)
+    })

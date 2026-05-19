@@ -1,0 +1,220 @@
+{% extends 'app/base.html' %}
+{% load custom_filters %}
+{% load static %}
+
+{% block title %}Giỏ hàng của bạn - QTTechzone{% endblock %}
+
+{% block content %}
+<div class="container section-py">
+
+    <!-- Page Header -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <h1 class="fw-bold mb-0" style="font-size:1.75rem;letter-spacing:-0.5px;">
+            <i class="bi bi-bag2 me-2" style="color:var(--primary);"></i>Giỏ Hàng Của Bạn
+        </h1>
+        {% if items %}
+        <span style="background:var(--primary-ghost);color:var(--primary);padding:4px 12px;border-radius:var(--radius-full);font-size:0.85rem;font-weight:600;">
+            {{ cart.total_items }} sản phẩm
+        </span>
+        {% endif %}
+    </div>
+
+    {% if items %}
+    <div class="row g-4">
+
+        <!-- Cart Items -->
+        <div class="col-lg-8">
+            <div class="card-soft overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table cart-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Sản phẩm</th>
+                                <th class="text-center">Đơn giá</th>
+                                <th class="text-center">Số lượng</th>
+                                <th class="text-end pe-4">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr id="row-{{ item.id }}">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="{% url 'product_detail' item.product.slug %}">
+                                            <div style="width:72px;height:72px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding:6px;flex-shrink:0;">
+                                                {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}"
+                                                     class="cart-product-img">
+                                                {% else %}
+                                                <i class="bi bi-image" style="color:var(--text-muted);font-size:1.5rem;"></i>
+                                                {% endif %}
+                                            </div>
+                                        </a>
+                                        <div>
+                                            <a href="{% url 'product_detail' item.product.slug %}"
+                                               class="text-decoration-none fw-semibold d-block mb-1"
+                                               style="color:var(--text-primary);font-size:0.92rem;line-height:1.4;">
+                                                {{ item.product.name }}
+                                            </a>
+                                            <a href="{% url 'remove_from_cart' item.id %}"
+                                               class="text-decoration-none d-inline-flex align-items-center gap-1"
+                                               style="color:var(--danger);font-size:0.8rem;font-weight:500;transition:var(--transition-fast);"
+                                               onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='1'">
+                                                <i class="bi bi-trash3"></i> Xóa
+                                            </a>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center fw-semibold" style="color:var(--danger);">
+                                    {{ item.product.final_price|currency }}₫
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center">
+                                        <div class="quantity-control">
+                                            <button type="button" class="btn-minus" data-id="{{ item.id }}">−</button>
+                                            <input type="number" id="qty-{{ item.id }}" value="{{ item.quantity }}" min="1" max="99"
+                                                   class="qty-input" data-id="{{ item.id }}">
+                                            <button type="button" class="btn-plus" data-id="{{ item.id }}">+</button>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end pe-4 fw-bold subtotal" id="subtotal-{{ item.id }}"
+                                    style="color:var(--danger);">
+                                    {{ item.subtotal|currency }}₫
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Continue Shopping -->
+            <div class="mt-3">
+                <a href="{% url 'product_list' %}" class="btn" style="background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.9rem;">
+                    <i class="bi bi-arrow-left me-2"></i>Tiếp tục mua sắm
+                </a>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="col-lg-4">
+            <div class="summary-card" style="position:sticky;top:90px;">
+                <div class="summary-title">
+                    <i class="bi bi-receipt me-2" style="color:var(--primary);"></i>Tóm Tắt Đơn Hàng
+                </div>
+
+                <div class="d-flex justify-content-between mb-2" style="font-size:0.9rem;">
+                    <span style="color:var(--text-secondary);">Số lượng sản phẩm:</span>
+                    <span class="fw-semibold" id="total-items">{{ cart.total_items }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3" style="font-size:0.9rem;">
+                    <span style="color:var(--text-secondary);">Phí vận chuyển:</span>
+                    <span class="fw-semibold" style="color:var(--success);">Miễn phí</span>
+                </div>
+
+                <div class="d-flex justify-content-between py-3" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:1.25rem;">
+                    <span class="fw-bold" style="color:var(--text-primary);">Tổng cộng:</span>
+                    <span class="fw-bold" style="font-size:1.3rem;color:var(--danger);" id="total-price">
+                        {{ cart.total_price|currency }}₫
+                    </span>
+                </div>
+
+                <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg w-100 mb-3" style="border-radius:var(--radius-md);">
+                    <i class="bi bi-lock me-2"></i>Thanh toán an toàn
+                </a>
+
+                <!-- Trust badges -->
+                <div class="d-flex justify-content-center gap-3 flex-wrap mt-2">
+                    <div class="text-center" style="font-size:0.75rem;color:var(--text-muted);">
+                        <i class="bi bi-shield-check d-block" style="font-size:1.2rem;color:var(--success);margin-bottom:2px;"></i>
+                        Bảo mật SSL
+                    </div>
+                    <div class="text-center" style="font-size:0.75rem;color:var(--text-muted);">
+                        <i class="bi bi-arrow-repeat d-block" style="font-size:1.2rem;color:var(--primary);margin-bottom:2px;"></i>
+                        Đổi trả dễ dàng
+                    </div>
+                    <div class="text-center" style="font-size:0.75rem;color:var(--text-muted);">
+                        <i class="bi bi-headset d-block" style="font-size:1.2rem;color:var(--warning);margin-bottom:2px;"></i>
+                        Hỗ trợ 24/7
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Empty Cart -->
+    <div class="text-center py-5">
+        <div class="card-soft d-inline-block px-5 py-5">
+            <i class="bi bi-bag-x" style="font-size:4rem;color:var(--text-muted);display:block;margin-bottom:1rem;"></i>
+            <h3 class="fw-bold mb-2" style="color:var(--text-primary);">Giỏ hàng đang trống!</h3>
+            <p style="color:var(--text-muted);max-width:320px;margin:0 auto 1.5rem;">
+                Hãy lướt qua gian hàng và chọn cho mình những sản phẩm ưng ý nhé.
+            </p>
+            <a href="{% url 'product_list' %}" class="btn btn-primary btn-lg" style="border-radius:var(--radius-md);padding:0.75rem 2rem;">
+                <i class="bi bi-grid me-2"></i>Khám phá sản phẩm
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function () {
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function updateCart(itemId, action, qty) {
+        let url = `/cart/update/${itemId}/?action=${action}`;
+        if (action === 'set' && qty !== undefined) url += `&qty=${qty}`;
+        $.ajax({
+            url: url,
+            type: 'GET',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            success: function (response) {
+                if (response.removed) {
+                    $(`#row-${itemId}`).fadeOut(300, function () { $(this).remove(); });
+                    if (response.total_items === 0) { location.reload(); }
+                } else {
+                    $(`#qty-${itemId}`).val(response.quantity);
+                    $(`#subtotal-${itemId}`).text(response.subtotal.toLocaleString('vi-VN') + '₫');
+                }
+                $('#total-price').text(response.total.toLocaleString('vi-VN') + '₫');
+                $('#total-items').text(response.total_items);
+                $('#cart-badge').text(response.total_items);
+            }
+        });
+    }
+
+    $('.btn-plus').click(function () { updateCart($(this).data('id'), 'plus'); });
+    $('.btn-minus').click(function () { updateCart($(this).data('id'), 'minus'); });
+
+    // Direct quantity input with debounce
+    let qtyTimer;
+    $(document).on('change', '.qty-input', function () {
+        const itemId = $(this).data('id');
+        const qty = parseInt($(this).val()) || 1;
+        clearTimeout(qtyTimer);
+        qtyTimer = setTimeout(function () {
+            updateCart(itemId, 'set', qty);
+        }, 400);
+    });
+});
+</script>
+{% endblock %}
