@@ -805,17 +805,408 @@ footer .footer-bottom {
   100% { background-position: -100% 0; }
 }
 
-/* --- 18. RESPONSIVE --- */
+/* --- 18. PAYMENT METHOD BADGES --- */
+.payment-method-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 800;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* VNPay Logo badge */
+.pm-vnpay {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, #005BAC, #0080C6);
+  color: #fff;
+  font-size: 0.6rem;
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+  text-align: center;
+  padding: 4px;
+}
+
+/* MoMo Logo badge */
+.pm-momo {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, #ae2070, #d43982);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* COD badge */
+.pm-cod {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  color: #fff;
+  font-size: 1.4rem;
+}
+
+/* Transfer badge */
+.pm-transfer {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  color: #fff;
+  font-size: 1.4rem;
+}
+
+/* Payment option card */
+.payment-option-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--surface);
+  margin-bottom: 0.75rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.payment-option-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), #818cf8);
+  transform: scaleX(0);
+  transition: transform 0.3s ease;
+  transform-origin: left;
+}
+
+.payment-option-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-ghost);
+}
+
+.payment-option-card.selected::before {
+  transform: scaleX(1);
+}
+
+.payment-option-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 20px rgba(37,99,235,0.12);
+}
+
+/* Checkout progress steps */
+.checkout-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 2rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+
+.checkout-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.checkout-step .step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: all 0.3s;
+}
+
+.checkout-step.active .step-num {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+}
+
+.checkout-step.active {
+  color: var(--primary);
+}
+
+.checkout-step.done .step-num {
+  background: var(--success);
+  color: #fff;
+}
+
+.checkout-step-divider {
+  width: 60px;
+  height: 2px;
+  background: var(--border);
+  margin: 0 8px;
+}
+
+/* Trust badges row */
+.trust-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.trust-badge-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.trust-badge-item i {
+  font-size: 1rem;
+}
+
+/* Payment icons row (footer & cart) */
+.payment-icons-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.payment-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.payment-icon-chip.chip-vnpay {
+  background: #005BAC;
+  color: #fff;
+}
+
+.payment-icon-chip.chip-momo {
+  background: #ae2070;
+  color: #fff;
+}
+
+.payment-icon-chip.chip-cod {
+  background: #16a34a;
+  color: #fff;
+}
+
+.payment-icon-chip.chip-visa {
+  background: #1a1f71;
+  color: #fff;
+}
+
+/* Mobile cart card view */
+.cart-item-mobile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  transition: var(--transition-fast);
+}
+
+.cart-item-mobile:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Order status badge */
+.order-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.status-paid { background: #ecfdf5; color: #065f46; }
+.status-pending { background: #fffbeb; color: #92400e; }
+.status-failed { background: #fef2f2; color: #991b1b; }
+.status-processing { background: #eff6ff; color: #1e40af; }
+
+/* Animated success checkmark */
+@keyframes checkmark-pop {
+  0%   { transform: scale(0) rotate(-30deg); opacity: 0; }
+  60%  { transform: scale(1.15) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.success-icon-wrap {
+  animation: checkmark-pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+@keyframes fail-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60%  { transform: translateX(-6px); }
+  40%, 80%  { transform: translateX(6px); }
+}
+
+.fail-icon-wrap {
+  animation: fail-shake 0.6s ease 0.3s both;
+}
+
+/* --- 19. RESPONSIVE - MOBILE FIRST --- */
+
+/* Large desktop */
+@media (min-width: 1200px) {
+  .container { max-width: 1200px; }
+}
+
+/* Tablet landscape + desktop nav */
 @media (max-width: 991.98px) {
   .navbar { padding: 0.6rem 0; }
   .navbar .form-control { font-size: 0.85rem; }
+
+  /* Navbar on tablet: stack search below links */
+  .navbar .input-group { border-radius: var(--radius-sm); }
+
   .carousel-item img { height: 320px; }
   .carousel-caption h1 { font-size: 1.8rem; }
+
+  /* Checkout steps compress */
+  .checkout-step-divider { width: 30px; }
+  .checkout-step span:last-child { display: none; }
 }
 
+/* Tablet portrait */
 @media (max-width: 767.98px) {
-  .carousel-item img { height: 240px; }
-  .auth-card { padding: 1.75rem; margin: 0 1rem; }
+  /* Core spacing */
   .section-py { padding: 2.5rem 0; }
+  .auth-card  { padding: 1.75rem; margin: 0 0.5rem; }
   .feature-item { padding: 1rem; }
+
+  /* Carousel */
+  .carousel-item img { height: 200px; }
+  .carousel-caption h1 { font-size: 1.4rem; }
+
+  /* Cart: hide table on mobile, show card list */
+  .cart-table-desktop { display: none !important; }
+  .cart-mobile-list { display: block !important; }
+
+  /* Summary card positioning on mobile */
+  .summary-card { position: static !important; }
+
+  /* Section header stacking */
+  .section-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+
+  /* Checkout steps — hide text, show numbers only */
+  .checkout-step-divider { width: 20px; }
+  .checkout-step span.step-label { display: none; }
+
+  /* Payment options full width on mobile */
+  .payment-option-card { padding: 0.85rem 1rem; }
+
+  /* Hero text size */
+  .hero-section h1 { font-size: 1.8rem !important; }
+  .hero-section .lead { font-size: 0.95rem !important; }
+
+  /* Product cards: 2 columns on tablet */
+  .product-card .card-body { padding: 0.85rem 1rem 1rem; }
+  .product-title { font-size: 0.88rem; }
+  .product-price { font-size: 1.05rem; }
+
+  /* Category icons smaller */
+  .cat-icon { width: 60px; height: 60px; font-size: 1.4rem; }
+  .cat-name  { font-size: 0.8rem; }
+
+  /* Order info stacking */
+  .trust-badge-row { gap: 8px; }
+
+  /* Footer columns */
+  footer .col-6 { margin-bottom: 1.5rem; }
+}
+
+/* Mobile portrait */
+@media (max-width: 575.98px) {
+  /* Navbar: compact brand */
+  .navbar-brand { font-size: 1.15rem; }
+
+  /* Body padding */
+  .container { padding-left: 1rem; padding-right: 1rem; }
+
+  /* Section spacing */
+  .section-py { padding: 2rem 0; }
+  .section-title { font-size: 1.3rem; }
+
+  /* Hero section */
+  .hero-section { min-height: 400px !important; }
+  .hero-section .display-4 { font-size: 1.6rem !important; letter-spacing: -0.5px !important; }
+
+  /* Product grid: 2 cols on small mobile */
+  .product-img-wrap { height: 160px; }
+
+  /* Buttons */
+  .btn-lg { padding: 0.65rem 1.25rem; font-size: 0.92rem; }
+
+  /* Auth card */
+  .auth-card { border-radius: var(--radius-md); padding: 1.5rem 1.25rem; margin: 0; }
+
+  /* Checkout */
+  .checkout-steps { gap: 0; padding: 0.25rem 0; }
+  .checkout-step .step-num { width: 24px; height: 24px; font-size: 0.72rem; }
+
+  /* Summary total text size */
+  #total-price, .fw-bold[style*="1.3rem"] { font-size: 1.15rem !important; }
+
+  /* Payment method labels */
+  .pm-vnpay, .pm-momo, .pm-cod, .pm-transfer { width: 42px; height: 42px; }
+
+  /* Footer */
+  footer { padding: 2.5rem 0 1.25rem; }
+  footer .social-links { gap: 8px; }
+  footer .social-link { width: 34px; height: 34px; font-size: 0.9rem; }
+
+  /* Cart mobile cards */
+  .cart-item-mobile .product-name { font-size: 0.88rem; }
+
+  /* Tables: ensure horizontal scroll */
+  .table-responsive { -webkit-overflow-scrolling: touch; }
+
+  /* Profile tabs */
+  .nav-tabs .nav-link { font-size: 0.85rem; padding: 0.5rem 0.75rem; }
+
+  /* Order detail */
+  .order-status-badge { font-size: 0.72rem; padding: 3px 10px; }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .hero-section .display-4 { font-size: 1.35rem !important; }
+  .navbar-brand { font-size: 1rem; gap: 6px; }
+  .navbar-brand i { width: 30px; height: 30px; font-size: 0.95rem; }
+  .cat-icon { width: 52px; height: 52px; font-size: 1.2rem; }
+  .product-img-wrap { height: 140px; }
+}
+
+/* Print media */
+@media print {
+  .navbar, footer, .btn, .cart-badge { display: none !important; }
+  .card-soft, .summary-card { box-shadow: none; border: 1px solid #ddd; }
 }

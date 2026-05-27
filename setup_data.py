@@ -5,6 +5,8 @@ import django
 from django.core.files.base import ContentFile
 from io import BytesIO
 
+from manage import load_env
+load_env()
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'webbanhang.settings')
 django.setup()
 

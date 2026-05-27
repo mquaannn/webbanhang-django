@@ -4,72 +4,187 @@
 
 {% block title %}Đặt hàng thành công - QTTechzone{% endblock %}
 
+{% block extra_css %}
+<style>
+@keyframes checkmark-pop {
+    0%   { transform: scale(0) rotate(-30deg); opacity: 0; }
+    60%  { transform: scale(1.2) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes confetti-fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(60px) rotate(360deg); opacity: 0; }
+}
+@keyframes slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+.success-icon-wrap {
+    animation: checkmark-pop 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+.success-content {
+    animation: slide-up 0.5s ease 0.4s both;
+}
+
+.confetti-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    animation: confetti-fall 1.2s ease forwards;
+}
+
+/* Order status timeline */
+.order-timeline { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 0.5rem 0; }
+.ot-step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 60px; }
+.ot-dot  {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+}
+.ot-dot.active  { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.ot-dot.pending { background: var(--border); color: var(--text-muted); }
+.ot-dot.done    { background: var(--success); color: #fff; }
+.ot-label { font-size: 0.7rem; color: var(--text-muted); text-align: center; line-height: 1.3; font-weight: 500; }
+.ot-label.active { color: var(--primary); font-weight: 600; }
+.ot-line { flex: 1; height: 2px; background: var(--border); min-width: 20px; margin-bottom: 22px; }
+.ot-line.done { background: var(--success); }
+
+.info-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row i { flex-shrink: 0; width: 18px; color: var(--primary); margin-top: 1px; }
+.info-row .lbl { color: var(--text-secondary); min-width: 100px; }
+.info-row .val { color: var(--text-primary); font-weight: 600; }
+
+@media (max-width: 575.98px) {
+    .ot-step .ot-label { font-size: 0.62rem; }
+    .ot-dot { width: 26px; height: 26px; font-size: 0.75rem; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container section-py">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card-soft p-4 p-md-5 text-center position-relative" style="overflow:hidden;">
 
-            <!-- Success Card -->
-            <div class="card-soft p-4 p-md-5 text-center">
+                <!-- Background glow -->
+                <div style="position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:260px;height:260px;background:radial-gradient(circle,rgba(16,185,129,0.12) 0%,transparent 70%);pointer-events:none;"></div>
 
                 <!-- Animated checkmark -->
-                <div class="mb-4">
-                    <div style="width:90px;height:90px;background:linear-gradient(135deg, #10b981, #059669);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 12px 32px rgba(16,185,129,0.3);">
-                        <i class="bi bi-check-lg" style="font-size:2.5rem;color:#fff;"></i>
+                <div class="mb-4 position-relative d-inline-block success-icon-wrap">
+                    <div style="width:96px;height:96px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 16px 40px rgba(16,185,129,0.35);">
+                        <i class="bi bi-check-lg" style="font-size:3rem;color:#fff;"></i>
                     </div>
+                    <!-- Sparkles -->
+                    <div class="confetti-dot" style="background:#10b981;top:-8px;left:10px;animation-delay:0.1s;"></div>
+                    <div class="confetti-dot" style="background:#f59e0b;top:-4px;right:8px;animation-delay:0.2s;width:6px;height:6px;"></div>
+                    <div class="confetti-dot" style="background:#3b82f6;top:10px;left:-8px;animation-delay:0.3s;width:5px;height:5px;"></div>
                 </div>
 
-                <h1 class="fw-bold mb-2" style="font-size:1.75rem;letter-spacing:-0.5px;color:var(--text-primary);">
-                    Đặt Hàng Thành Công! 🎉
-                </h1>
-                <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.75rem;">
-                    Cảm ơn bạn đã tin tưởng QTTechzone. Đơn hàng
-                    <strong style="color:var(--primary);">#{{ order.id }}</strong>
-                    của bạn đã được ghi nhận và đang chờ xử lý.
-                </p>
+                <!-- Success message -->
+                <div class="success-content">
+                    <h1 class="fw-bold mb-2" style="font-size:1.7rem;letter-spacing:-0.5px;color:var(--text-primary);">
+                        Đặt Hàng Thành Công! 🎉
+                    </h1>
+                    <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:1.75rem;line-height:1.6;">
+                        Cảm ơn bạn đã tin tưởng <strong style="color:var(--primary);">QTTechzone</strong>.<br>
+                        Đơn hàng <strong style="color:var(--primary);">#{{ order.id }}</strong> đã được ghi nhận và đang chờ xử lý.
+                    </p>
 
-                <!-- Order Info -->
-                <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
-                    <h6 class="fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
-                        <i class="bi bi-info-circle me-2" style="color:var(--primary);"></i>Thông tin nhận hàng
-                    </h6>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-person" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Người nhận:</span>
-                        <strong style="color:var(--text-primary);">{{ order.fullname }}</strong>
+                    <!-- Order status timeline -->
+                    <div class="mb-4">
+                        <div class="order-timeline">
+                            <div class="ot-step">
+                                <div class="ot-dot done"><i class="bi bi-check" style="font-size:0.9rem;"></i></div>
+                                <div class="ot-label active">Đặt hàng</div>
+                            </div>
+                            <div class="ot-line done"></div>
+                            <div class="ot-step">
+                                <div class="ot-dot active"><i class="bi bi-hourglass-split" style="font-size:0.85rem;"></i></div>
+                                <div class="ot-label active">Xác nhận</div>
+                            </div>
+                            <div class="ot-line"></div>
+                            <div class="ot-step">
+                                <div class="ot-dot pending"><i class="bi bi-box-seam" style="font-size:0.85rem;"></i></div>
+                                <div class="ot-label">Đóng gói</div>
+                            </div>
+                            <div class="ot-line"></div>
+                            <div class="ot-step">
+                                <div class="ot-dot pending"><i class="bi bi-truck" style="font-size:0.85rem;"></i></div>
+                                <div class="ot-label">Vận chuyển</div>
+                            </div>
+                            <div class="ot-line"></div>
+                            <div class="ot-step">
+                                <div class="ot-dot pending"><i class="bi bi-house" style="font-size:0.85rem;"></i></div>
+                                <div class="ot-label">Nhận hàng</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-telephone" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Điện thoại:</span>
-                        <strong style="color:var(--text-primary);">{{ order.phone }}</strong>
-                    </div>
-                    <div class="d-flex align-items-start gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-geo-alt mt-1" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Địa chỉ:</span>
-                        <strong style="color:var(--text-primary);">{{ order.address }}, {{ order.city }}</strong>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 pt-3 mt-2" style="border-top:1px solid var(--border);">
-                        <i class="bi bi-wallet2" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Tổng thanh toán:</span>
-                        <strong style="color:var(--danger);font-size:1.1rem;">{{ order.total_price|currency }}₫</strong>
-                    </div>
-                </div>
 
-                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.75rem;">
-                    <i class="bi bi-bell me-1"></i>
-                    Chúng tôi sẽ liên hệ xác nhận đơn hàng trong vòng 1-2 giờ làm việc.
-                </p>
+                    <!-- Order info card -->
+                    <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
+                        <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-secondary);margin-bottom:0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);">
+                            <i class="bi bi-info-circle me-2" style="color:var(--primary);"></i>Thông tin đơn hàng
+                        </div>
 
-                <div class="d-flex justify-content-center gap-3 flex-wrap">
-                    <a href="{% url 'profile' %}" class="btn btn-outline-primary px-4" style="border-radius:var(--radius-md);">
-                        <i class="bi bi-receipt me-2"></i>Xem đơn hàng
-                    </a>
-                    <a href="{% url 'home' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
-                        <i class="bi bi-house me-2"></i>Về trang chủ
-                    </a>
+                        <div class="info-row">
+                            <i class="bi bi-hash"></i>
+                            <span class="lbl">Mã đơn:</span>
+                            <span class="val" style="color:var(--primary);">#{{ order.id }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-person"></i>
+                            <span class="lbl">Người nhận:</span>
+                            <span class="val">{{ order.fullname }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-telephone"></i>
+                            <span class="lbl">Điện thoại:</span>
+                            <span class="val">{{ order.phone }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-geo-alt"></i>
+                            <span class="lbl">Địa chỉ:</span>
+                            <span class="val">{{ order.address }}, {{ order.city }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-credit-card"></i>
+                            <span class="lbl">Thanh toán:</span>
+                            <span class="val">{{ order.get_payment_method_display }}</span>
+                        </div>
+                        <div class="info-row" style="border-top:2px solid var(--border);margin-top:0.5rem;padding-top:0.75rem;">
+                            <i class="bi bi-wallet2" style="color:var(--danger);"></i>
+                            <span class="lbl">Tổng tiền:</span>
+                            <span class="val" style="color:var(--danger);font-size:1.05rem;">{{ order.total_price|currency }}₫</span>
+                        </div>
+                    </div>
+
+                    <!-- Notification hint -->
+                    <div class="rounded-3 p-3 mb-4" style="background:#ecfdf5;border:1px solid #6ee7b7;">
+                        <div style="font-size:0.85rem;color:#065f46;text-align:left;display:flex;align-items:flex-start;gap:8px;">
+                            <i class="bi bi-bell-fill flex-shrink-0" style="color:#10b981;margin-top:1px;"></i>
+                            <span>Chúng tôi sẽ liên hệ xác nhận đơn hàng trong vòng <strong>1–2 giờ làm việc</strong>. Cảm ơn bạn!</span>
+                        </div>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <a href="{% url 'profile' %}?tab=orders" class="btn btn-outline-primary px-4" style="border-radius:var(--radius-md);">
+                            <i class="bi bi-receipt me-2"></i>Xem đơn hàng
+                        </a>
+                        <a href="{% url 'home' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
+                            <i class="bi bi-house me-2"></i>Về trang chủ
+                        </a>
+                    </div>
                 </div>
             </div>
-
         </div>
     </div>
 </div>

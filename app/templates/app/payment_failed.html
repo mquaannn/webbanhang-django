@@ -4,86 +4,155 @@
 
 {% block title %}Thanh toán thất bại - QTTechzone{% endblock %}
 
+{% block extra_css %}
+<style>
+@keyframes fail-shake {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    15%  { transform: translateX(-7px) rotate(-3deg); }
+    30%  { transform: translateX(7px)  rotate(3deg); }
+    45%  { transform: translateX(-5px) rotate(-2deg); }
+    60%  { transform: translateX(5px)  rotate(2deg); }
+    75%  { transform: translateX(-2px); }
+}
+@keyframes pulse-fail {
+    0%, 100% { box-shadow: 0 12px 32px rgba(239,68,68,0.3); }
+    50%       { box-shadow: 0 12px 48px rgba(239,68,68,0.55); transform: scale(1.05); }
+}
+@keyframes slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+.fail-icon-wrap {
+    animation: fail-shake 0.7s ease 0.2s both;
+}
+.fail-pulse {
+    animation: pulse-fail 2s ease-in-out infinite 0.8s;
+}
+.fail-content {
+    animation: slide-up 0.5s ease 0.35s both;
+}
+
+.info-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row i   { flex-shrink: 0; width: 18px; margin-top: 1px; }
+.info-row .lbl { color: var(--text-secondary); min-width: 110px; }
+.info-row .val { color: var(--text-primary); font-weight: 600; }
+
+/* Reason list */
+.reason-list { list-style: none; padding: 0; margin: 0; }
+.reason-list li {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 0.4rem 0;
+    font-size: 0.85rem;
+    color: #92400e;
+}
+.reason-list li i { flex-shrink: 0; margin-top: 2px; color: #d97706; }
+
+@media (max-width: 575.98px) {
+    .fail-action-btns { flex-direction: column; }
+    .fail-action-btns .btn { width: 100%; justify-content: center; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container section-py">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card-soft p-4 p-md-5 text-center position-relative" style="overflow:hidden;">
 
-            <!-- Failure Card -->
-            <div class="card-soft p-4 p-md-5 text-center">
+                <!-- Background glow -->
+                <div style="position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:260px;height:260px;background:radial-gradient(circle,rgba(239,68,68,0.1) 0%,transparent 70%);pointer-events:none;"></div>
 
                 <!-- Animated X icon -->
-                <div class="mb-4">
-                    <div style="width:90px;height:90px;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 12px 32px rgba(239,68,68,0.3);animation:pulse-fail 1.5s ease-in-out infinite;">
-                        <i class="bi bi-x-lg" style="font-size:2.5rem;color:#fff;"></i>
+                <div class="mb-4 fail-icon-wrap d-inline-block">
+                    <div class="fail-pulse" style="width:96px;height:96px;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;">
+                        <i class="bi bi-x-lg" style="font-size:2.8rem;color:#fff;"></i>
                     </div>
                 </div>
 
-                <h1 class="fw-bold mb-2" style="font-size:1.75rem;letter-spacing:-0.5px;color:var(--text-primary);">
-                    Thanh Toán Thất Bại
-                </h1>
-                <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.75rem;">
-                    Đơn hàng <strong style="color:var(--danger);">#{{ order.id }}</strong>
-                    chưa được thanh toán. Giỏ hàng của bạn vẫn được giữ nguyên — bạn có thể thử lại bất cứ lúc nào.
-                </p>
+                <div class="fail-content">
+                    <h1 class="fw-bold mb-2" style="font-size:1.7rem;letter-spacing:-0.5px;color:var(--text-primary);">
+                        Thanh Toán Thất Bại
+                    </h1>
+                    <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:1.75rem;line-height:1.6;">
+                        Đơn hàng <strong style="color:var(--danger);">#{{ order.id }}</strong> chưa được thanh toán.<br>
+                        Giỏ hàng của bạn vẫn được giữ nguyên — có thể thử lại bất cứ lúc nào.
+                    </p>
 
-                <!-- Order Info -->
-                <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
-                    <h6 class="fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
-                        <i class="bi bi-exclamation-circle me-2" style="color:var(--danger);"></i>Chi tiết thất bại
-                    </h6>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-hash" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Mã đơn hàng:</span>
-                        <strong style="color:var(--text-primary);">#{{ order.id }}</strong>
+                    <!-- Order Info -->
+                    <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
+                        <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-secondary);margin-bottom:0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);">
+                            <i class="bi bi-exclamation-circle me-2" style="color:var(--danger);"></i>Chi tiết thất bại
+                        </div>
+
+                        <div class="info-row">
+                            <i class="bi bi-hash" style="color:var(--danger);"></i>
+                            <span class="lbl">Mã đơn hàng:</span>
+                            <span class="val" style="color:var(--danger);">#{{ order.id }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-credit-card" style="color:var(--danger);"></i>
+                            <span class="lbl">Phương thức:</span>
+                            <span class="val">{{ order.get_payment_method_display }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-calendar3" style="color:var(--danger);"></i>
+                            <span class="lbl">Thời gian:</span>
+                            <span class="val">{{ order.created_at|date:"d/m/Y H:i" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="bi bi-wallet2" style="color:var(--danger);"></i>
+                            <span class="lbl">Số tiền:</span>
+                            <span class="val" style="color:var(--danger);font-size:1.05rem;">{{ order.total_price|currency }}₫</span>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-credit-card" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Phương thức:</span>
-                        <strong style="color:var(--text-primary);">{{ order.get_payment_method_display }}</strong>
+
+                    <!-- Possible reasons -->
+                    <div class="rounded-3 p-4 mb-4 text-start" style="background:#fffbeb;border:1px solid #fde68a;">
+                        <div style="font-size:0.82rem;font-weight:700;color:#92400e;margin-bottom:0.6rem;display:flex;align-items:center;gap:6px;">
+                            <i class="bi bi-lightbulb-fill" style="color:#f59e0b;"></i>Nguyên nhân có thể xảy ra
+                        </div>
+                        <ul class="reason-list">
+                            <li><i class="bi bi-dash-circle"></i>Bạn đã hủy giao dịch hoặc đóng trang thanh toán</li>
+                            <li><i class="bi bi-dash-circle"></i>Tài khoản / thẻ không đủ số dư</li>
+                            <li><i class="bi bi-dash-circle"></i>Phiên đăng nhập ngân hàng hết hạn</li>
+                            <li><i class="bi bi-dash-circle"></i>Kết nối mạng bị gián đoạn trong quá trình thanh toán</li>
+                        </ul>
                     </div>
-                    <div class="d-flex align-items-center gap-2" style="font-size:0.9rem;">
-                        <i class="bi bi-wallet2" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Số tiền:</span>
-                        <strong style="color:var(--danger);font-size:1.05rem;">{{ order.total_price|currency }}₫</strong>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-center gap-3 flex-wrap fail-action-btns">
+                        <a href="{% url 'checkout' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
+                            <i class="bi bi-arrow-repeat me-2"></i>Thử lại thanh toán
+                        </a>
+                        <a href="{% url 'cart' %}" class="btn px-4" style="background:var(--bg);color:var(--text-secondary);border:1.5px solid var(--border);border-radius:var(--radius-md);">
+                            <i class="bi bi-cart3 me-2"></i>Xem giỏ hàng
+                        </a>
+                        <a href="{% url 'home' %}" class="btn px-4" style="background:var(--bg);color:var(--text-secondary);border:1.5px solid var(--border);border-radius:var(--radius-md);">
+                            <i class="bi bi-house me-2"></i>Trang chủ
+                        </a>
+                    </div>
+
+                    <!-- Support -->
+                    <div class="mt-4 p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+                        <p style="font-size:0.82rem;color:var(--text-muted);margin:0;">
+                            <i class="bi bi-headset me-2" style="color:var(--primary);"></i>
+                            Cần hỗ trợ? Liên hệ <strong style="color:var(--text-primary);">QTTechzone</strong>
+                            qua hotline <a href="tel:19001234" style="color:var(--primary);font-weight:600;">1900 1234</a>
+                            hoặc <a href="mailto:hotro@qttechzone.com" style="color:var(--primary);font-weight:600;">email</a>.
+                        </p>
                     </div>
                 </div>
 
-                <!-- Reason hint -->
-                <div class="rounded-3 p-3 mb-4" style="background:#fff3cd;border:1px solid #ffc107;">
-                    <div class="d-flex align-items-start gap-2" style="font-size:0.88rem;color:#856404;text-align:left;">
-                        <i class="bi bi-lightbulb-fill mt-1" style="flex-shrink:0;"></i>
-                        <span>Có thể do bạn <strong>hủy giao dịch</strong>, thẻ không đủ số dư, hoặc phiên đăng nhập hết hạn. Hãy kiểm tra và thử lại.</span>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="d-flex justify-content-center gap-3 flex-wrap">
-                    <a href="{% url 'cart' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
-                        <i class="bi bi-arrow-repeat me-2"></i>Thử lại thanh toán
-                    </a>
-                    <a href="{% url 'home' %}" class="btn px-4" style="background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);border-radius:var(--radius-md);">
-                        <i class="bi bi-house me-2"></i>Về trang chủ
-                    </a>
-                </div>
-
-                <!-- Support -->
-                <p class="mt-4" style="font-size:0.82rem;color:var(--text-muted);">
-                    <i class="bi bi-headset me-1"></i>
-                    Cần hỗ trợ? Liên hệ <strong>QTTechzone</strong> qua hotline hoặc chat trực tuyến.
-                </p>
             </div>
-
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block extra_css %}
-<style>
-@keyframes pulse-fail {
-    0%, 100% { box-shadow: 0 12px 32px rgba(239,68,68,0.3); transform: scale(1); }
-    50% { box-shadow: 0 12px 48px rgba(239,68,68,0.5); transform: scale(1.04); }
-}
-</style>
 {% endblock %}

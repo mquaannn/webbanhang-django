@@ -4,32 +4,145 @@
 
 {% block title %}Thanh toán - QTTechzone{% endblock %}
 
+{% block extra_css %}
+<style>
+/* VNPay & MoMo SVG logo styles */
+.pm-logo-vnpay {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #005BAC 0%, #0080C6 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,91,172,0.3);
+}
+.pm-logo-vnpay svg { width: 36px; height: 36px; }
+
+.pm-logo-momo {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #A50064 0%, #D81B60 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(165,0,100,0.3);
+}
+.pm-logo-momo svg { width: 34px; height: 34px; }
+
+.pm-logo-cod {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.5rem; color: #fff;
+    box-shadow: 0 4px 12px rgba(22,163,74,0.3);
+}
+.pm-logo-transfer {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.5rem; color: #fff;
+    box-shadow: 0 4px 12px rgba(29,78,216,0.3);
+}
+
+/* Payment option label */
+.pay-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 1rem 1.2rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--surface);
+    margin-bottom: 0.6rem;
+    position: relative;
+    overflow: hidden;
+}
+.pay-option::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary), #818cf8);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+    transform-origin: left;
+}
+.pay-option.active { border-color: var(--primary); background: rgba(37,99,235,0.04); }
+.pay-option.active::after { transform: scaleX(1); }
+.pay-option:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(37,99,235,0.1); }
+.pay-option input[type=radio] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary); }
+.pay-option .pay-text-title { font-weight: 600; font-size: 0.92rem; color: var(--text-primary); }
+.pay-option .pay-text-sub  { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Checkout progress bar */
+.ck-steps { display: flex; align-items: center; justify-content: center; margin-bottom: 2rem; }
+.ck-step  { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+.ck-step .sn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--border); color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; transition: all 0.3s;
+}
+.ck-step.done .sn  { background: var(--success); color: #fff; }
+.ck-step.active .sn { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.ck-step.active { color: var(--primary); }
+.ck-divider { width: 52px; height: 2px; background: var(--border); margin: 0 8px; }
+.ck-step.done + .ck-divider { background: var(--success); }
+
+@media (max-width: 575.98px) {
+    .ck-step .sl { display: none; }
+    .ck-divider { width: 28px; margin: 0 4px; }
+    .pay-option { padding: 0.75rem 0.9rem; gap: 10px; }
+    .pm-logo-vnpay, .pm-logo-momo, .pm-logo-cod, .pm-logo-transfer { width: 42px; height: 42px; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container section-py">
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 3rem;">
+
+    <!-- Progress Steps -->
+    <div class="ck-steps">
+        <div class="ck-step done">
+            <span class="sn"><i class="bi bi-check" style="font-size:0.9rem;"></i></span>
+            <span class="sl">Giỏ hàng</span>
+        </div>
+        <div class="ck-divider"></div>
+        <div class="ck-step active">
+            <span class="sn">2</span>
+            <span class="sl">Thanh toán</span>
+        </div>
+        <div class="ck-divider"></div>
+        <div class="ck-step">
+            <span class="sn">3</span>
+            <span class="sl">Hoàn tất</span>
+        </div>
+    </div>
 
     <!-- Page Header -->
     <div class="mb-4">
-        <h1 class="fw-bold mb-1" style="font-size:1.75rem;letter-spacing:-0.5px;">
+        <h1 class="fw-bold mb-1" style="font-size:1.65rem;letter-spacing:-0.5px;">
             <i class="bi bi-lock me-2" style="color:var(--primary);"></i>Thanh Toán An Toàn
         </h1>
-        <p style="color:var(--text-muted);font-size:0.9rem;">
+        <p style="color:var(--text-muted);font-size:0.88rem;margin:0;">
             <i class="bi bi-shield-check me-1" style="color:var(--success);"></i>
-            Thông tin của bạn được mã hóa và bảo mật tuyệt đối.
+            Thông tin của bạn được mã hóa SSL 256-bit và bảo mật tuyệt đối.
         </p>
     </div>
 
     <div class="row g-4">
 
-        <!-- Checkout Form -->
+        <!-- ===== LEFT: FORM ===== -->
         <div class="col-lg-8">
             <form action="{% url 'checkout' %}" method="POST" id="checkout-form">
                 {% csrf_token %}
 
                 <!-- Shipping Info -->
                 <div class="card-soft p-4 mb-4">
-                    <h5 class="fw-bold mb-4" style="font-size:1rem;color:var(--text-primary);display:flex;align-items:center;gap:10px;">
-                        <span style="width:32px;height:32px;background:var(--primary-ghost);border-radius:50%;display:flex;align-items:center;justify-content:center;">
-                            <i class="bi bi-geo-alt" style="color:var(--primary);font-size:0.9rem;"></i>
+                    <h5 class="fw-bold mb-4" style="font-size:0.97rem;color:var(--text-primary);display:flex;align-items:center;gap:10px;">
+                        <span style="width:34px;height:34px;background:var(--primary-ghost);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="bi bi-geo-alt" style="color:var(--primary);font-size:0.95rem;"></i>
                         </span>
                         Thông Tin Giao Hàng
                     </h5>
@@ -64,7 +177,7 @@
                             {% endif %}
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Ghi chú cho người giao hàng <span style="color:var(--text-muted);font-weight:400;">(Tùy chọn)</span></label>
+                            <label class="form-label">Ghi chú <span style="color:var(--text-muted);font-weight:400;">(Tùy chọn)</span></label>
                             {{ form.note }}
                         </div>
                     </div>
@@ -72,119 +185,186 @@
 
                 <!-- Payment Method -->
                 <div class="card-soft p-4">
-                    <h5 class="fw-bold mb-4" style="font-size:1rem;color:var(--text-primary);display:flex;align-items:center;gap:10px;">
-                        <span style="width:32px;height:32px;background:var(--primary-ghost);border-radius:50%;display:flex;align-items:center;justify-content:center;">
-                            <i class="bi bi-credit-card" style="color:var(--primary);font-size:0.9rem;"></i>
+                    <h5 class="fw-bold mb-4" style="font-size:0.97rem;color:var(--text-primary);display:flex;align-items:center;gap:10px;">
+                        <span style="width:34px;height:34px;background:var(--primary-ghost);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="bi bi-credit-card" style="color:var(--primary);font-size:0.95rem;"></i>
                         </span>
                         Phương Thức Thanh Toán
                     </h5>
 
-                    <div class="d-flex flex-column gap-2" id="payment-options">
+                    <div id="payment-options">
                         {% for radio in form.payment_method %}
-                        <label for="{{ radio.id_for_label }}" class="payment-option-label"
-                               data-value="{{ radio.data.value }}"
-                               style="display:flex;align-items:center;gap:14px;padding:1rem 1.25rem;border:2px solid var(--border);border-radius:var(--radius-md);cursor:pointer;transition:all 0.2s ease;background:var(--surface);">
+                        <label for="{{ radio.id_for_label }}" class="pay-option" data-value="{{ radio.data.value }}">
                             {{ radio.tag }}
-                            <div style="display:flex;align-items:center;gap:12px;flex:1;">
-                                {% if radio.data.value == 'cod' %}
-                                <span style="width:42px;height:42px;background:#e8f5e9;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                    <i class="bi bi-cash-stack" style="color:#2e7d32;font-size:1.3rem;"></i>
-                                </span>
-                                <div>
-                                    <div class="fw-semibold" style="color:var(--text-primary);font-size:0.92rem;">Thanh toán khi nhận hàng (COD)</div>
-                                    <div style="font-size:0.78rem;color:var(--text-muted);">Trả tiền mặt khi nhận hàng tại nhà</div>
-                                </div>
-                                {% elif radio.data.value == 'transfer' %}
-                                <span style="width:42px;height:42px;background:#e3f2fd;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                    <i class="bi bi-bank" style="color:#1565c0;font-size:1.3rem;"></i>
-                                </span>
-                                <div>
-                                    <div class="fw-semibold" style="color:var(--text-primary);font-size:0.92rem;">Chuyển khoản ngân hàng</div>
-                                    <div style="font-size:0.78rem;color:var(--text-muted);">Thông tin tài khoản gửi sau khi đặt hàng</div>
-                                </div>
-                                {% elif radio.data.value == 'vnpay' %}
-                                <span style="width:42px;height:42px;background:#fff3e0;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:0.65rem;color:#e65100;letter-spacing:-0.5px;">VN<br>PAY</span>
-                                <div>
-                                    <div class="fw-semibold" style="color:var(--text-primary);font-size:0.92rem;">
-                                        Thanh toán qua VNPay
-                                        <span style="background:#e65100;color:#fff;font-size:0.65rem;padding:1px 6px;border-radius:20px;margin-left:6px;font-weight:600;">Sandbox</span>
-                                    </div>
-                                    <div style="font-size:0.78rem;color:var(--text-muted);">ATM, Thẻ tín dụng, QR Code</div>
-                                </div>
-                                {% elif radio.data.value == 'momo' %}
-                                <span style="width:42px;height:42px;background:#fce4ec;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:0.75rem;color:#ad1457;">Mo<br>Mo</span>
-                                <div>
-                                    <div class="fw-semibold" style="color:var(--text-primary);font-size:0.92rem;">
-                                        Thanh toán qua MoMo
-                                        <span style="background:#ad1457;color:#fff;font-size:0.65rem;padding:1px 6px;border-radius:20px;margin-left:6px;font-weight:600;">Sandbox</span>
-                                    </div>
-                                    <div style="font-size:0.78rem;color:var(--text-muted);">Ví điện tử MoMo, QR Code</div>
-                                </div>
-                                {% else %}
-                                <i class="bi bi-credit-card" style="color:var(--primary);font-size:1.3rem;"></i>
-                                <div class="fw-semibold" style="color:var(--text-primary);font-size:0.92rem;">{{ radio.choice_label }}</div>
-                                {% endif %}
+
+                            <!-- COD -->
+                            {% if radio.data.value == 'cod' %}
+                            <span class="pm-logo-cod"><i class="bi bi-cash-stack"></i></span>
+                            <div style="flex:1;">
+                                <div class="pay-text-title">Thanh toán khi nhận hàng (COD)</div>
+                                <div class="pay-text-sub">Trả tiền mặt hoặc chuyển khoản khi nhận hàng tại nhà</div>
                             </div>
+                            <i class="bi bi-check-circle-fill" style="color:var(--primary);font-size:1.1rem;opacity:0;transition:all 0.2s;" class="check-icon"></i>
+
+                            <!-- Transfer -->
+                            {% elif radio.data.value == 'transfer' %}
+                            <span class="pm-logo-transfer"><i class="bi bi-bank"></i></span>
+                            <div style="flex:1;">
+                                <div class="pay-text-title">Chuyển khoản ngân hàng</div>
+                                <div class="pay-text-sub">Thông tin tài khoản sẽ được gửi sau khi đặt hàng</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill" style="color:var(--primary);font-size:1.1rem;opacity:0;transition:all 0.2s;"></i>
+
+                            <!-- VNPay -->
+                            {% elif radio.data.value == 'vnpay' %}
+                            <span class="pm-logo-vnpay">
+                                <!-- VNPay text logo -->
+                                <svg viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <text x="4" y="22" font-family="Arial Black, Arial" font-weight="900" font-size="22" fill="#FFFFFF">VN</text>
+                                    <rect x="42" y="4" width="34" height="20" rx="4" fill="#FFD700"/>
+                                    <text x="47" y="18" font-family="Arial Black, Arial" font-weight="900" font-size="12" fill="#005BAC">PAY</text>
+                                </svg>
+                            </span>
+                            <div style="flex:1;">
+                                <div class="pay-text-title">
+                                    Thanh toán qua VNPay
+                                    <span style="background:linear-gradient(90deg,#005BAC,#0080C6);color:#fff;font-size:0.6rem;padding:2px 7px;border-radius:20px;margin-left:6px;font-weight:700;vertical-align:middle;">SANDBOX</span>
+                                </div>
+                                <div class="pay-text-sub">ATM, Thẻ tín dụng / ghi nợ, QR Code</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill" style="color:var(--primary);font-size:1.1rem;opacity:0;transition:all 0.2s;"></i>
+
+                            <!-- MoMo -->
+                            {% elif radio.data.value == 'momo' %}
+                            <span class="pm-logo-momo">
+                                <!-- MoMo stylized logo -->
+                                <svg viewBox="0 0 60 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <text x="3" y="16" font-family="Arial Black, Arial" font-weight="900" font-size="16" fill="#FFFFFF">Mo</text>
+                                    <text x="3" y="34" font-family="Arial Black, Arial" font-weight="900" font-size="16" fill="#FFFFFF">Mo</text>
+                                </svg>
+                            </span>
+                            <div style="flex:1;">
+                                <div class="pay-text-title">
+                                    Thanh toán qua MoMo
+                                    <span style="background:linear-gradient(90deg,#A50064,#D81B60);color:#fff;font-size:0.6rem;padding:2px 7px;border-radius:20px;margin-left:6px;font-weight:700;vertical-align:middle;">SANDBOX</span>
+                                </div>
+                                <div class="pay-text-sub">Ví điện tử MoMo, QR Code nhanh chóng</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill" style="color:#A50064;font-size:1.1rem;opacity:0;transition:all 0.2s;"></i>
+
+                            {% else %}
+                            <i class="bi bi-credit-card" style="color:var(--primary);font-size:1.3rem;"></i>
+                            <div class="pay-text-title">{{ radio.choice_label }}</div>
+                            {% endif %}
                         </label>
                         {% endfor %}
                         {% if form.payment_method.errors %}
-                        <div style="font-size:0.82rem;color:var(--danger);">{{ form.payment_method.errors|join:", " }}</div>
+                        <div style="font-size:0.82rem;color:var(--danger);margin-top:4px;">{{ form.payment_method.errors|join:", " }}</div>
                         {% endif %}
+                    </div>
+
+                    <!-- Payment info note (shown dynamically) -->
+                    <div id="pay-note-vnpay" class="mt-3 p-3 rounded-3" style="background:#eff6ff;border:1px solid #bfdbfe;display:none;">
+                        <div style="font-size:0.85rem;color:#1e40af;display:flex;align-items:flex-start;gap:8px;">
+                            <i class="bi bi-info-circle-fill flex-shrink-0" style="color:#3b82f6;margin-top:1px;"></i>
+                            <span>Bạn sẽ được chuyển đến cổng thanh toán <strong>VNPay</strong> sau khi xác nhận. Hỗ trợ ATM nội địa, Visa, Mastercard và QR Code.</span>
+                        </div>
+                    </div>
+                    <div id="pay-note-momo" class="mt-3 p-3 rounded-3" style="background:#fdf2f8;border:1px solid #f9a8d4;display:none;">
+                        <div style="font-size:0.85rem;color:#9d174d;display:flex;align-items:flex-start;gap:8px;">
+                            <i class="bi bi-info-circle-fill flex-shrink-0" style="color:#ec4899;margin-top:1px;"></i>
+                            <span>Bạn sẽ được chuyển đến ứng dụng <strong>MoMo</strong> hoặc quét mã QR để hoàn tất thanh toán nhanh chóng, an toàn.</span>
+                        </div>
                     </div>
                 </div>
             </form>
         </div>
 
-        <!-- Order Summary -->
+        <!-- ===== RIGHT: ORDER SUMMARY ===== -->
         <div class="col-lg-4">
             <div class="summary-card" style="position:sticky;top:90px;">
                 <div class="summary-title">
                     <i class="bi bi-bag me-2" style="color:var(--primary);"></i>Đơn Hàng Của Bạn
                 </div>
 
+                <!-- Items list -->
                 <ul class="list-unstyled mb-0">
                     {% for item in items %}
                     <li class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-3"
                         style="border-bottom:1px solid var(--border);">
-                        <div style="flex:1;">
-                            <div class="fw-semibold" style="font-size:0.88rem;color:var(--text-primary);line-height:1.4;">
-                                {{ item.product.name|truncatechars:40 }}
+                        <div style="display:flex;gap:10px;flex:1;min-width:0;">
+                            {% if item.product.image %}
+                            <div style="width:44px;height:44px;background:var(--bg);border-radius:8px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:4px;">
+                                <img src="{{ item.product.image.url }}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;">
                             </div>
-                            <div style="font-size:0.8rem;color:var(--text-muted);">x{{ item.quantity }}</div>
+                            {% endif %}
+                            <div style="min-width:0;">
+                                <div class="fw-semibold" style="font-size:0.85rem;color:var(--text-primary);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    {{ item.product.name|truncatechars:35 }}
+                                </div>
+                                <div style="font-size:0.78rem;color:var(--text-muted);">x{{ item.quantity }}</div>
+                            </div>
                         </div>
-                        <span class="fw-semibold" style="font-size:0.9rem;color:var(--text-primary);white-space:nowrap;">
+                        <span class="fw-semibold" style="font-size:0.88rem;color:var(--danger);white-space:nowrap;flex-shrink:0;">
                             {{ item.subtotal|currency }}₫
                         </span>
                     </li>
                     {% endfor %}
                 </ul>
 
-                <div class="d-flex justify-content-between mb-2 mt-2" style="font-size:0.9rem;">
+                <!-- Pricing -->
+                <div class="d-flex justify-content-between mb-2" style="font-size:0.88rem;">
                     <span style="color:var(--text-secondary);">Tạm tính:</span>
                     <span class="fw-semibold">{{ cart.total_price|currency }}₫</span>
                 </div>
-                <div class="d-flex justify-content-between mb-3" style="font-size:0.9rem;">
+                <div class="d-flex justify-content-between mb-3" style="font-size:0.88rem;">
                     <span style="color:var(--text-secondary);">Phí vận chuyển:</span>
                     <span class="fw-semibold" style="color:var(--success);">Miễn phí</span>
                 </div>
 
-                <div class="d-flex justify-content-between py-3" style="border-top:2px solid var(--border);margin-bottom:1.25rem;">
+                <div class="d-flex justify-content-between py-3"
+                     style="border-top:2px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:1.25rem;">
                     <span class="fw-bold" style="color:var(--text-primary);">Tổng cộng:</span>
-                    <span class="fw-bold" style="font-size:1.3rem;color:var(--danger);">{{ cart.total_price|currency }}₫</span>
+                    <span class="fw-bold" style="font-size:1.25rem;color:var(--danger);">{{ cart.total_price|currency }}₫</span>
                 </div>
 
+                <!-- CTA Button -->
                 <button type="button" class="btn btn-primary btn-lg w-100 mb-3"
                         style="border-radius:var(--radius-md);"
+                        id="submit-order-btn"
                         onclick="document.getElementById('checkout-form').submit();">
                     <i class="bi bi-check-circle me-2"></i>Xác nhận đặt hàng
                 </button>
 
-                <div class="text-center" style="font-size:0.8rem;color:var(--text-muted);">
-                    <i class="bi bi-shield-lock me-1"></i>
-                    Thông tin được bảo mật bởi SSL 256-bit
+                <!-- Trust badges -->
+                <div class="trust-badge-row">
+                    <div class="trust-badge-item">
+                        <i class="bi bi-shield-lock" style="color:var(--success);"></i>
+                        SSL 256-bit
+                    </div>
+                    <div class="trust-badge-item">
+                        <i class="bi bi-arrow-repeat" style="color:var(--primary);"></i>
+                        Đổi trả 7 ngày
+                    </div>
+                    <div class="trust-badge-item">
+                        <i class="bi bi-headset" style="color:var(--warning);"></i>
+                        Hỗ trợ 24/7
+                    </div>
+                </div>
+
+                <!-- Payment method chips -->
+                <div class="mt-3">
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;text-align:center;">Chấp nhận thanh toán</div>
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <span class="payment-icon-chip chip-vnpay">VNPay</span>
+                        <span class="payment-icon-chip chip-momo">MoMo</span>
+                        <span class="payment-icon-chip chip-cod">COD</span>
+                        <span class="payment-icon-chip chip-visa">Visa/MC</span>
+                    </div>
                 </div>
             </div>
         </div>
+
     </div>
 </div>
 {% endblock %}
@@ -193,17 +373,50 @@
 <script>
 $(document).ready(function () {
     function highlightPayment() {
-        $('.payment-option-label').each(function () {
-            const radio = $(this).find('input[type=radio]');
+        var selected = $('input[name="payment_method"]:checked').val();
+
+        $('.pay-option').each(function () {
+            var radio = $(this).find('input[type=radio]');
+            var checkIcon = $(this).find('.bi-check-circle-fill');
             if (radio.is(':checked')) {
-                $(this).css({'border-color': 'var(--primary)', 'background': 'var(--primary-ghost)'});
+                $(this).addClass('active');
+                checkIcon.css('opacity', '1');
             } else {
-                $(this).css({'border-color': 'var(--border)', 'background': 'var(--surface)'});
+                $(this).removeClass('active');
+                checkIcon.css('opacity', '0');
             }
         });
+
+        // Show/hide info notes
+        $('#pay-note-vnpay').hide();
+        $('#pay-note-momo').hide();
+
+        if (selected === 'vnpay') {
+            $('#pay-note-vnpay').slideDown(200);
+            $('#submit-order-btn').html('<i class="bi bi-box-arrow-up-right me-2"></i>Thanh toán qua VNPay');
+        } else if (selected === 'momo') {
+            $('#pay-note-momo').slideDown(200);
+            $('#submit-order-btn').html('<i class="bi bi-box-arrow-up-right me-2"></i>Thanh toán qua MoMo');
+        } else {
+            $('#submit-order-btn').html('<i class="bi bi-check-circle me-2"></i>Xác nhận đặt hàng');
+        }
     }
+
     highlightPayment();
     $('input[name="payment_method"]').on('change', highlightPayment);
+
+    // Click anywhere on label triggers radio
+    $('.pay-option').on('click', function (e) {
+        if (!$(e.target).is('input')) {
+            $(this).find('input[type=radio]').prop('checked', true).trigger('change');
+        }
+    });
+
+    // Prevent double submit
+    $('#checkout-form').on('submit', function () {
+        $('#submit-order-btn').prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Đang xử lý...');
+    });
 });
 </script>
 {% endblock %}
