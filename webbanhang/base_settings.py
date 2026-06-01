@@ -1,10 +1,13 @@
 from pathlib import Path
 import os
+from dotenv import load_dotenv
 
 from django.contrib.messages import constants as messages_constants
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-cc*mn1pyd8h3%dli%cp=uowd_igm-)!p6h$d3v&#)_yk(@ho7v')
 DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() == 'true'
