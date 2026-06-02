@@ -21,6 +21,15 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.paginator import Paginator
+from django.contrib.sites.shortcuts import get_current_site
+from django.template.loader import render_to_string
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import EmailMessage
+from django.contrib.auth import get_user_model
+from django.utils.http import urlsafe_base64_decode
+from django.utils.encoding import force_str
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -536,14 +545,16 @@ def login_view(request):
         form = LoginForm(request)
     return render(request, 'app/login.html', {'form': form})
 
-
 def register_view(request):
     if request.user.is_authenticated:
         return redirect('home')
+        
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
-            user = form.save()
+            user = form.save(commit=False)
+            user.is_active = False 
+            user.save()
             
             profile = UserProfile.objects.create(user=user)
             identifier = form.cleaned_data.get('identifier')
@@ -551,12 +562,56 @@ def register_view(request):
                 profile.phone = identifier
                 profile.save()
                 
-            login(request, user, backend='app.backends.EmailOrPhoneBackend')
-            messages.success(request, 'Đăng ký thành công! Chào mừng bạn đến với TechZone.')
-            return redirect('home')
+            to_email = user.email 
+            
+            if to_email:
+                try:
+                    current_site = get_current_site(request)
+                    message = render_to_string('app/acc_active_email.html', {
+                        'user': user,
+                        'domain': current_site.domain,
+                        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+                        'token': default_token_generator.make_token(user),
+                    })
+                    
+                    email = EmailMessage('Kích hoạt tài khoản TechZone của bạn', message, to=[to_email])
+                    email.content_subtype = 'html'
+                    email.send()
+                except Exception:
+                    pass
+            
+            messages.success(request, 'Đăng ký thành công! Vui lòng kiểm tra email để kích hoạt tài khoản trước khi đăng nhập.')
+            return redirect('login') 
     else:
         form = RegisterForm()
+        
     return render(request, 'app/register.html', {'form': form})
+
+
+def activate(request, uidb64, token):
+    User = get_user_model()
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except(TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+        
+    if user is not None and default_token_generator.check_token(user, token):
+        # 1. Mở khóa tài khoản user
+        user.is_active = True
+        user.save()
+        
+        # 2. Đánh dấu profile là đã xác thực email
+        user.profile.is_email_verified = True
+        user.profile.save()
+        
+        # 3. Đăng nhập và chuyển hướng
+        login(request, user, backend='app.backends.EmailOrPhoneBackend')
+        messages.success(request, 'Tài khoản đã được xác thực thành công!')
+        return redirect('home')
+    else:
+        messages.error(request, 'Link xác thực không hợp lệ hoặc đã hết hạn!')
+        return redirect('register')
 
 
 def logout_view(request):
