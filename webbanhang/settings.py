@@ -11,3 +11,7 @@ if DJANGO_ENV in ('prod', 'production'):
 else:
     from .dev_settings import *  # noqa
 
+AUTHENTICATION_BACKENDS = [
+    'app.backends.EmailOrPhoneBackend',          
+    'django.contrib.auth.backends.ModelBackend',
+]
