@@ -467,26 +467,54 @@ def vnpay_return(request):
         messages.error(request, 'Không tìm thấy đơn hàng.')
         return redirect('home')
 
-    if is_valid and response_code == '00':
-        order.payment_status = 'paid'
-        order.is_paid = True
-        order.payment_id = txn_id
-        order.save()
-        # Clear only ordered items from cart
-        cart, _ = Cart.objects.get_or_create(user=order.user)
-        ordered_product_ids = order.items.values_list('product_id', flat=True)
-        cart.items.filter(product_id__in=ordered_product_ids).delete()
-        messages.success(request, f'Thanh toán VNPay thành công! Mã giao dịch: {txn_id}')
-        return redirect('order_success', order_id=order.id)
-    else:
-        order.payment_status = 'failed'
-        order.save()
-        for order_item in order.items.all():
-            if order_item.product:
-                order_item.product.stock += order_item.quantity
-                order_item.product.save()
-        messages.error(request, 'Thanh toán VNPay thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
-        return redirect('payment_failed', order_id=order.id)
+    if not is_valid:
+        messages.error(request, 'Sai chữ ký bảo mật từ VNPay!')
+        return redirect('home')
+
+    # --- SỬ DỤNG LOCK Ở ĐÂY ĐỂ TRÁNH ĐỤNG ĐỘ VỚI IPN ---
+    with transaction.atomic():
+        # Khóa đơn hàng lại cho đến khi xử lý xong
+        locked_order = Order.objects.select_for_update().get(id=order.id)
+        
+        if response_code == '00':
+            # Chỉ cập nhật nếu đơn hàng chưa được xử lý bởi IPN
+            if locked_order.payment_status == 'pending':
+                locked_order.payment_status = 'paid'
+                locked_order.is_paid = True
+                locked_order.payment_id = txn_id
+                locked_order.status = 'confirmed' # Chuyển sang đã xác nhận
+                locked_order.save()
+                
+                # Xuất kho: Trừ kho vật lý và nhả kho tạm giữ
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.stock -= item.quantity
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+            
+            # Xóa sản phẩm đã mua khỏi giỏ hàng
+            cart, _ = Cart.objects.get_or_create(user=locked_order.user)
+            ordered_product_ids = locked_order.items.values_list('product_id', flat=True)
+            cart.items.filter(product_id__in=ordered_product_ids).delete()
+            
+            messages.success(request, f'Thanh toán VNPay thành công! Mã giao dịch: {txn_id}')
+            return redirect('order_success', order_id=locked_order.id)
+            
+        else:
+            # Xử lý khi giao dịch thất bại / hủy
+            if locked_order.payment_status == 'pending':
+                locked_order.payment_status = 'failed'
+                locked_order.status = 'cancelled'
+                locked_order.save()
+                
+                # Rollback: Chỉ nhả kho tạm giữ (reserved_stock), KHÔNG được cộng stock
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+            
+            messages.error(request, 'Thanh toán VNPay thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
+            return redirect('payment_failed', order_id=locked_order.id)
 
 # ─── VNPay IPN (Xử lý ngầm Server-to-Server) ──────────────────────────────────
 def vnpay_ipn(request):
@@ -516,7 +544,7 @@ def vnpay_ipn(request):
             if order.payment_status != 'pending':
                 return JsonResponse({'RspCode': '02', 'Message': 'Order already confirmed'})
             
-            # Khớp số tiền (quan trọng để chống hack)
+            # Khớp số tiền
             vnp_Amount = int(params.get('vnp_Amount', 0)) / 100
             if int(order.total_price) != int(vnp_Amount):
                 return JsonResponse({'RspCode': '04', 'Message': 'Invalid Amount'})
@@ -525,6 +553,7 @@ def vnpay_ipn(request):
                 order.payment_status = 'paid'
                 order.is_paid = True
                 order.payment_id = txn_id
+                order.status = 'confirmed'
                 order.save()
                 
                 # Trừ kho vật lý, nhả kho tạm giữ
