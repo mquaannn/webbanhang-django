@@ -23,6 +23,15 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.paginator import Paginator
+from django.contrib.sites.shortcuts import get_current_site
+from django.template.loader import render_to_string
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import EmailMessage
+from django.contrib.auth import get_user_model
+from django.utils.http import urlsafe_base64_decode
+from django.utils.encoding import force_str
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -541,10 +550,10 @@ def login_view(request):
         form = LoginForm(request)
     return render(request, 'app/login.html', {'form': form})
 
-
 def register_view(request):
     if request.user.is_authenticated:
         return redirect('home')
+        
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
@@ -606,6 +615,7 @@ def register_view(request):
             return redirect('login') 
     else:
         form = RegisterForm()
+        
     return render(request, 'app/register.html', {'form': form})
 
 
