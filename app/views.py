@@ -488,6 +488,68 @@ def vnpay_return(request):
         messages.error(request, 'Thanh toán VNPay thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
         return redirect('payment_failed', order_id=order.id)
 
+# ─── VNPay IPN (Xử lý ngầm Server-to-Server) ──────────────────────────────────
+def vnpay_ipn(request):
+    """VNPay gọi ngầm vào đây để báo kết quả (Đảm bảo độ chính xác tuyệt đối)."""
+    params = request.GET.dict()
+    vnpay_config = {
+        'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
+        'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
+        'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
+        'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
+    }
+    gateway = VNPay(vnpay_config)
+    is_valid = gateway.verify_return(params)
+    
+    if not is_valid:
+        return JsonResponse({'RspCode': '97', 'Message': 'Invalid Signature'})
+
+    order_id = params.get('vnp_TxnRef', '')
+    response_code = params.get('vnp_ResponseCode', '')
+    txn_id = params.get('vnp_TransactionNo', '')
+
+    try:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(id=order_id)
+            
+            # Kiểm tra xem đơn đã được xử lý chưa (tránh trừ kho 2 lần)
+            if order.payment_status != 'pending':
+                return JsonResponse({'RspCode': '02', 'Message': 'Order already confirmed'})
+            
+            # Khớp số tiền (quan trọng để chống hack)
+            vnp_Amount = int(params.get('vnp_Amount', 0)) / 100
+            if int(order.total_price) != int(vnp_Amount):
+                return JsonResponse({'RspCode': '04', 'Message': 'Invalid Amount'})
+
+            if response_code == '00':
+                order.payment_status = 'paid'
+                order.is_paid = True
+                order.payment_id = txn_id
+                order.save()
+                
+                # Trừ kho vật lý, nhả kho tạm giữ
+                for item in order.items.all():
+                    if item.product:
+                        item.product.stock -= item.quantity
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+            else:
+                order.payment_status = 'failed'
+                order.status = 'cancelled'
+                order.save()
+                
+                # Nhả kho tạm giữ
+                for item in order.items.all():
+                    if item.product:
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+
+            return JsonResponse({'RspCode': '00', 'Message': 'Confirm Success'})
+
+    except Order.DoesNotExist:
+        return JsonResponse({'RspCode': '01', 'Message': 'Order not found'})
+    except Exception as e:
+        return JsonResponse({'RspCode': '99', 'Message': 'Unknown error'})
 
 # ─── MoMo Return ──────────────────────────────────────────────────────────────
 def momo_return(request):

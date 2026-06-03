@@ -23,6 +23,7 @@ urlpatterns = [
 
     # Payment Gateways
     path('payment/vnpay-return/', views.vnpay_return, name='vnpay_return'),
+    path('payment/vnpay-ipn/', views.vnpay_ipn, name='vnpay_ipn'),
     path('payment/momo-return/', views.momo_return, name='momo_return'),
     path('payment/momo-notify/', views.momo_notify, name='momo_notify'),
 
