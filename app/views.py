@@ -10,6 +10,8 @@ from django.core.cache import cache
 from django.forms.models import model_to_dict
 from django.core.serializers.json import DjangoJSONEncoder
 import json
+import uuid
+import random
 from .models import Category, Product, Cart, CartItem, Order, OrderItem, UserProfile, Review, AdminActionLog
 from .forms import (
     LoginForm, RegisterForm, ProfileForm, CheckoutForm, PasswordChangeForm, ProductForm,
@@ -200,6 +202,7 @@ def cart_view(request):
 @login_required
 def add_to_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
+    
     if not product.is_in_stock:
         messages.error(request, 'Sản phẩm đã hết hàng!')
         return redirect('product_detail', slug=product.slug)
@@ -209,8 +212,9 @@ def add_to_cart(request, product_id):
 
     current_item = CartItem.objects.filter(cart=cart, product=product).first()
     current_qty = current_item.quantity if current_item else 0
-    if current_qty + quantity > product.stock:
-        messages.error(request, f'Không đủ hàng. Sản phẩm {product.name} chỉ còn {product.stock} trong kho.')
+    
+    if current_qty + quantity > product.available_stock:
+        messages.error(request, f'Không đủ hàng. Sản phẩm {product.name} chỉ còn {product.available_stock} cái có thể mua.')
         return redirect('product_detail', slug=product.slug)
 
     item, created = CartItem.objects.get_or_create(
@@ -231,13 +235,14 @@ def update_cart(request, item_id):
     action = request.GET.get('action')
 
     if action == 'plus':
-        if item.quantity + 1 > item.product.stock:
+        if item.quantity + 1 > item.product.available_stock:
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({'error': 'Vượt quá số lượng tồn kho', 'quantity': item.quantity})
-            messages.error(request, f'Không đủ hàng. Sản phẩm này chỉ còn {item.product.stock} trong kho.')
+                return JsonResponse({'error': 'Vượt quá số lượng có thể mua', 'quantity': item.quantity})
+            messages.error(request, f'Không đủ hàng. Sản phẩm này chỉ còn {item.product.available_stock} cái có thể mua.')
         else:
             item.quantity += 1
             item.save()
+            
     elif action == 'minus':
         if item.quantity > 1:
             item.quantity -= 1
@@ -252,8 +257,8 @@ def update_cart(request, item_id):
                     'total_items': cart.total_items,
                 })
             return redirect('cart')
+            
     elif action == 'set':
-        # Direct quantity input support
         try:
             qty = int(request.GET.get('qty', 1))
             if qty < 1:
@@ -263,8 +268,8 @@ def update_cart(request, item_id):
                     return JsonResponse({'removed': True, 'total': float(cart.total_price), 'total_items': cart.total_items})
                 return redirect('cart')
             else:
-                if qty > item.product.stock:
-                    qty = item.product.stock
+                if qty > item.product.available_stock:
+                    qty = item.product.available_stock
                 item.quantity = qty
                 item.save()
         except (ValueError, TypeError):
@@ -543,20 +548,121 @@ def register_view(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            
-            profile = UserProfile.objects.create(user=user)
+            user = form.save(commit=False)
             identifier = form.cleaned_data.get('identifier')
-            if identifier and '@' not in identifier:
+            
+            # 1. Tự động sinh username ngẫu nhiên và duy nhất
+            user.username = uuid.uuid4().hex[:30]
+            
+            # 2. Kiểm tra xem người dùng nhập Email hay Số điện thoại
+            is_email = '@' in identifier if identifier else False
+            
+            if is_email:
+                user.email = identifier
+                user.is_active = False # Yêu cầu kích hoạt qua Email
+            else:
+                # Nếu là Số điện thoại, tạm thời cho phép kích hoạt luôn 
+                user.is_active = False
+                
+            # Lưu user vào Database
+            user.save()
+            
+            # 3. Tạo Profile và lưu số điện thoại nếu có
+            profile = UserProfile.objects.create(user=user)
+            if not is_email:
                 profile.phone = identifier
                 profile.save()
                 
-            login(request, user, backend='app.backends.EmailOrPhoneBackend')
-            messages.success(request, 'Đăng ký thành công! Chào mừng bạn đến với TechZone.')
-            return redirect('home')
+            # 4. Xử lý gửi Email kích hoạt (chỉ gửi nếu đăng ký bằng Email)
+            if is_email:
+                try:
+                    current_site = get_current_site(request)
+                    message = render_to_string('app/acc_active_email.html', {
+                        'user': user,
+                        'domain': current_site.domain,
+                        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+                        'token': default_token_generator.make_token(user),
+                    })
+                    
+                    email = EmailMessage('Kích hoạt tài khoản TechZone của bạn', message, to=[user.email])
+                    email.content_subtype = 'html'
+                    email.send()
+                    
+                    messages.success(request, 'Đăng ký thành công! Vui lòng kiểm tra email để kích hoạt tài khoản trước khi đăng nhập.')
+                except Exception:
+                    # Ghi log lỗi gửi email ở đây nếu cần thiết
+                    messages.warning(request, 'Tài khoản đã tạo nhưng có lỗi khi gửi email kích hoạt. Vui lòng liên hệ Admin.')
+            else:
+                otp_code = str(random.randint(100000, 999999))
+                cache.set(f"otp_{identifier}", otp_code, timeout=300) # Lưu 5 phút
+                
+                # Hiển thị mã OTP lên màn hình thay vì gửi tin nhắn
+                messages.info(request, f"Mã OTP mô phỏng của bạn là: {otp_code}") # Hiện lên UI
+                
+                # Lưu số điện thoại vào session để mang sang trang Xác thực
+                request.session['verify_phone'] = identifier
+                return redirect('verify_otp')
+                
+            return redirect('login') 
     else:
         form = RegisterForm()
     return render(request, 'app/register.html', {'form': form})
+
+
+def activate(request, uidb64, token):
+    User = get_user_model()
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except(TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+        
+    if user is not None and default_token_generator.check_token(user, token):
+        # 1. Mở khóa tài khoản user
+        user.is_active = True
+        user.save()
+        
+        # 2. Đánh dấu profile là đã xác thực email
+        user.profile.is_email_verified = True
+        user.profile.save()
+        
+        # 3. Đăng nhập và chuyển hướng
+        login(request, user, backend='app.backends.EmailOrPhoneBackend')
+        messages.success(request, 'Tài khoản đã được xác thực thành công!')
+        return redirect('home')
+    else:
+        messages.error(request, 'Link xác thực không hợp lệ hoặc đã hết hạn!')
+        return redirect('register')
+
+def verify_otp(request):
+    # Lấy số điện thoại từ session, nếu không có thì về trang đăng ký
+    phone = request.session.get('verify_phone')
+    if not phone:
+        messages.error(request, 'Không tìm thấy phiên xác thực. Vui lòng đăng ký lại.')
+        return redirect('register')
+
+    if request.method == 'POST':
+        otp_input = request.POST.get('otp')
+        saved_otp = cache.get(f"otp_{phone}")
+
+        if saved_otp and otp_input == saved_otp:
+            # 1. Tìm user và kích hoạt
+            profile = UserProfile.objects.filter(phone=phone).first()
+            if profile:
+                user = profile.user
+                user.is_active = True
+                user.save()
+                
+                # 2. Xóa Cache và Session để dọn dẹp
+                cache.delete(f"otp_{phone}")
+                del request.session['verify_phone']
+                
+                messages.success(request, 'Xác thực số điện thoại thành công! Bạn có thể đăng nhập ngay.')
+                return redirect('login')
+        else:
+            messages.error(request, 'Mã OTP không chính xác hoặc đã hết hạn (5 phút).')
+
+    return render(request, 'app/verify_otp.html', {'phone': phone})
 
 
 def logout_view(request):

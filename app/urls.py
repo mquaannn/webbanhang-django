@@ -29,6 +29,8 @@ urlpatterns = [
     # Authentication
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),
+    path('activate/<uidb64>/<token>/', views.activate, name='activate'),
+    path('verify-otp/', views.verify_otp, name='verify_otp'),
     path('logout/', views.logout_view, name='logout'),
 
     # Profile

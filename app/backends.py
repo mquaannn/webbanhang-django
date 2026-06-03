@@ -1,28 +1,31 @@
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.models import User
-from django.db.models import Q
 from app.models import UserProfile
 
 class EmailOrPhoneBackend(ModelBackend):
     def authenticate(self, request, username=None, password=None, **kwargs):
-        if username is None:
-            username = kwargs.get('username')
+        login_id = username or kwargs.get('username')
+        if not login_id:
+            return None
             
-        user = User.objects.filter(email=username).first()
+        user = None
+
+        # 1. Kiểm tra Email
+        if '@' in login_id:
+            user = User.objects.filter(email=login_id).first()
         
-        # Check if username is a phone number in UserProfile
+        # 2. Kiểm tra Số điện thoại
         if not user:
-            profile = UserProfile.objects.filter(phone=username).first()
+            profile = UserProfile.objects.filter(phone=login_id).first()
             if profile:
                 user = profile.user
                 
-        # Fallback to standard username just in case (e.g. for admin)
-        if not user:
-            user = User.objects.filter(username=username).first()
-            
+        # Trả về None nếu không tìm thấy
         if not user:
             return None
 
+        # Kiểm tra mật khẩu
         if user.check_password(password) and self.user_can_authenticate(user):
             return user
+            
         return None
