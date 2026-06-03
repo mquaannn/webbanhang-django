@@ -32,6 +32,8 @@ from django.core.mail import EmailMessage
 from django.contrib.auth import get_user_model
 from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_str
+from django.db import transaction
+
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -326,98 +328,116 @@ def checkout(request):
     if request.method == 'POST':
         form = CheckoutForm(request.POST)
         if form.is_valid():
-            # Check stock limits first
-            for item in items:
-                if item.quantity > item.product.stock:
-                    messages.error(request, f'Sản phẩm {item.product.name} chỉ còn {item.product.stock} trong kho. Vui lòng cập nhật lại.')
-                    return redirect('cart')
-
             payment_method = form.cleaned_data['payment_method']
-            order = form.save(commit=False)
-            order.user = request.user
-            order.total_price = cart.total_price
+            
+            # --- BLOCK 1: GIAO DỊCH DATABASE AN TOÀN (ATOMIC) ---
+            try:
+                with transaction.atomic():
+                    # 1. Lấy ID sản phẩm & Khóa (Lock) dòng dữ liệu
+                    product_ids = [item.product_id for item in items]
+                    locked_products = Product.objects.select_for_update().filter(id__in=product_ids)
+                    product_map = {p.id: p for p in locked_products}
 
-            if payment_method in ('vnpay', 'momo'):
-                # Save order as pending
-                order.payment_status = 'pending'
-                order.save()
-                for item in items:
-                    # Deduct stock
-                    item.product.stock -= item.quantity
-                    item.product.save()
-                    OrderItem.objects.create(
-                        order=order,
-                        product=item.product,
-                        product_name=item.product.name,
-                        product_price=item.product.final_price,
-                        quantity=item.quantity,
-                    )
+                    # 2. Kiểm tra tồn kho an toàn
+                    for item in items:
+                        p = product_map.get(item.product_id)
+                        if not p:
+                            raise ValueError(f"Sản phẩm {item.product.name} không còn tồn tại.")
+                        
+                        if item.quantity > p.available_stock:
+                            raise ValueError(f'Sản phẩm "{p.name}" chỉ còn {p.available_stock} cái có thể mua. Vui lòng cập nhật lại.')
 
-                if payment_method == 'vnpay':
-                    vnpay_config = {
-                        'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
-                        'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
-                        'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
-                        'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
-                    }
-                    gateway = VNPay(vnpay_config)
-                    ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
-                    pay_url = gateway.get_payment_url(
-                        order_id=order.id,
-                        amount=int(order.total_price),
-                        order_desc=f'Thanh toan don hang #{order.id}',
-                        ip_addr=ip,
-                    )
+                    # 3. Tạo Order (Trạng thái Pending)
+                    order = form.save(commit=False)
+                    order.user = request.user
+                    order.total_price = cart.total_price
+                    order.payment_status = 'pending'
+                    order.status = 'pending'
+                    order.save()
+
+                    # 4. Tăng kho tạm giữ (reserved_stock) & Lưu OrderItem
+                    for item in items:
+                        p = product_map[item.product_id]
+                        p.reserved_stock += item.quantity
+                        p.save()
+
+                        OrderItem.objects.create(
+                            order=order,
+                            product=p,
+                            product_name=p.name,
+                            product_price=p.final_price,
+                            quantity=item.quantity,
+                        )
+
+                    # 5. Xóa giỏ hàng sau khi chốt đơn thành công
+                    cart.items.all().delete()
+                    
+            except ValueError as e:
+                # Bắt lỗi thiếu kho, thông báo cho user và dừng tiến trình
+                messages.error(request, str(e))
+                return redirect('cart')
+
+            # --- BLOCK 2: GỌI API THANH TOÁN  ---
+            if payment_method == 'vnpay':
+                vnpay_config = {
+                    'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
+                    'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
+                    'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
+                    'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
+                }
+                gateway = VNPay(vnpay_config)
+                ip = get_client_ip(request)
+                
+                pay_url = gateway.get_payment_url(
+                    order_id=order.id,
+                    amount=int(order.total_price),
+                    order_desc=f'Thanh toan don hang #{order.id}',
+                    ip_addr=ip,
+                )
+                return redirect(pay_url)
+
+            elif payment_method == 'momo':
+                momo_config = {
+                    'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
+                    'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
+                    'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
+                    'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
+                    'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
+                }
+                gateway = MoMo(momo_config)
+                pay_url = gateway.get_payment_url(
+                    order_id=order.id,
+                    amount=int(order.total_price),
+                    order_desc=f'Thanh toan don hang #{order.id}',
+                )
+                
+                if pay_url:
                     return redirect(pay_url)
+                else:
+                    # Nếu lỗi API MoMo (tạo URL thất bại) -> Rollback thủ công
+                    order.payment_status = 'failed'
+                    order.status = 'cancelled'
+                    order.save()
+                    
+                    # Trả lại reserved_stock
+                    for order_item in order.items.all():
+                        if order_item.product:
+                            order_item.product.reserved_stock -= order_item.quantity
+                            order_item.product.save()
+                            
+                    messages.error(request, 'Không thể kết nối tới MoMo lúc này. Vui lòng thử lại sau.')
+                    return redirect('checkout')
 
-                elif payment_method == 'momo':
-                    momo_config = {
-                        'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
-                        'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
-                        'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
-                        'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
-                        'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
-                    }
-                    gateway = MoMo(momo_config)
-                    pay_url = gateway.get_payment_url(
-                        order_id=order.id,
-                        amount=int(order.total_price),
-                        order_desc=f'Thanh toan don hang #{order.id}',
-                    )
-                    if pay_url:
-                        return redirect(pay_url)
-                    else:
-                        order.payment_status = 'failed'
-                        order.save()
-                        for order_item in order.items.all():
-                            if order_item.product:
-                                order_item.product.stock += order_item.quantity
-                                order_item.product.save()
-                        messages.error(request, 'Không thể kết nối tới MoMo. Vui lòng thử lại.')
-                        return redirect('checkout')
             else:
-                # COD / Transfer — complete immediately
-                order.payment_status = 'pending'
-                order.save()
-                for item in items:
-                    item.product.stock -= item.quantity
-                    item.product.save()
-                    OrderItem.objects.create(
-                        order=order,
-                        product=item.product,
-                        product_name=item.product.name,
-                        product_price=item.product.final_price,
-                        quantity=item.quantity,
-                    )
-                cart.items.all().delete()
-                messages.success(request, 'Đặt hàng thành công!')
+                # COD hoặc Chuyển khoản (Xong ngay lập tức)
+                messages.success(request, 'Đặt hàng thành công! Đơn hàng của bạn đang được xử lý.')
                 return redirect('order_success', order_id=order.id)
+
     else:
         form = CheckoutForm(initial=initial)
 
     context = {'form': form, 'cart': cart, 'items': items, 'cart_count': cart.total_items}
     return render(request, 'app/checkout.html', context)
-
 
 @login_required
 def order_success(request, order_id):

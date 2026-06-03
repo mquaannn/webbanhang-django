@@ -45,7 +45,8 @@ class Product(models.Model):
     specs = models.TextField(blank=True, help_text='Thông số kỹ thuật (mỗi dòng 1 thông số)')
     price = models.DecimalField(max_digits=12, decimal_places=0)
     discount_price = models.DecimalField(max_digits=12, decimal_places=0, blank=True, null=True)
-    stock = models.PositiveIntegerField(default=0)
+    stock = models.PositiveIntegerField(default=0, help_text="Tồn kho vật lý thực tế")
+    reserved_stock = models.PositiveIntegerField(default=0, help_text="Tồn kho đang tạm giữ chờ thanh toán")
     warranty = models.CharField(max_length=100, blank=True, default='12 tháng')
     is_featured = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
@@ -85,8 +86,12 @@ class Product(models.Model):
         return []
 
     @property
+    def available_stock(self):
+        return max(0, self.stock - self.reserved_stock)
+
+    @property
     def is_in_stock(self):
-        return self.stock > 0
+        return self.available_stock > 0
 
 
 class Cart(models.Model):
