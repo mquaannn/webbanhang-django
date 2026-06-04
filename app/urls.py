@@ -36,6 +36,7 @@ urlpatterns = [
 
     # Profile
     path('profile/', views.profile_view, name='profile'),
+    path('profile/orders/<int:order_id>/cancel/', views.user_cancel_order, name='user_cancel_order'),
     path('profile/orders/<int:order_id>/', views.order_history_detail, name='order_history_detail'),
 
     # Admin Dashboard

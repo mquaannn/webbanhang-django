@@ -6,71 +6,155 @@
 
 {% block content %}
 <div class="container section-py">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-
-            <!-- Success Card -->
-            <div class="card-soft p-4 p-md-5 text-center">
-
-                <!-- Animated checkmark -->
-                <div class="mb-4">
-                    <div style="width:90px;height:90px;background:linear-gradient(135deg, #10b981, #059669);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 12px 32px rgba(16,185,129,0.3);">
-                        <i class="bi bi-check-lg" style="font-size:2.5rem;color:#fff;"></i>
-                    </div>
-                </div>
-
-                <h1 class="fw-bold mb-2" style="font-size:1.75rem;letter-spacing:-0.5px;color:var(--text-primary);">
-                    Đặt Hàng Thành Công! 🎉
-                </h1>
-                <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.75rem;">
-                    Cảm ơn bạn đã tin tưởng QTTechzone. Đơn hàng
-                    <strong style="color:var(--primary);">#{{ order.id }}</strong>
-                    của bạn đã được ghi nhận và đang chờ xử lý.
-                </p>
-
-                <!-- Order Info -->
-                <div class="text-start rounded-3 p-4 mb-4" style="background:var(--bg);border:1px solid var(--border);">
-                    <h6 class="fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
-                        <i class="bi bi-info-circle me-2" style="color:var(--primary);"></i>Thông tin nhận hàng
-                    </h6>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-person" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Người nhận:</span>
-                        <strong style="color:var(--text-primary);">{{ order.fullname }}</strong>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-telephone" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Điện thoại:</span>
-                        <strong style="color:var(--text-primary);">{{ order.phone }}</strong>
-                    </div>
-                    <div class="d-flex align-items-start gap-2 mb-2" style="font-size:0.9rem;">
-                        <i class="bi bi-geo-alt mt-1" style="color:var(--primary);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Địa chỉ:</span>
-                        <strong style="color:var(--text-primary);">{{ order.address }}, {{ order.city }}</strong>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 pt-3 mt-2" style="border-top:1px solid var(--border);">
-                        <i class="bi bi-wallet2" style="color:var(--danger);width:16px;flex-shrink:0;"></i>
-                        <span style="color:var(--text-secondary);">Tổng thanh toán:</span>
-                        <strong style="color:var(--danger);font-size:1.1rem;">{{ order.total_price|currency }}₫</strong>
-                    </div>
-                </div>
-
-                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.75rem;">
-                    <i class="bi bi-bell me-1"></i>
-                    Chúng tôi sẽ liên hệ xác nhận đơn hàng trong vòng 1-2 giờ làm việc.
-                </p>
-
-                <div class="d-flex justify-content-center gap-3 flex-wrap">
-                    <a href="{% url 'profile' %}" class="btn btn-outline-primary px-4" style="border-radius:var(--radius-md);">
-                        <i class="bi bi-receipt me-2"></i>Xem đơn hàng
-                    </a>
-                    <a href="{% url 'home' %}" class="btn btn-primary px-4" style="border-radius:var(--radius-md);">
-                        <i class="bi bi-house me-2"></i>Về trang chủ
-                    </a>
-                </div>
-            </div>
-
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <!-- Success Card -->
+      <div class="card-soft p-4 p-md-5 text-center">
+        <!-- Animated checkmark -->
+        <div class="mb-4">
+          <div
+            style="
+              width: 90px;
+              height: 90px;
+              background: linear-gradient(135deg, #10b981, #059669);
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin: 0 auto;
+              box-shadow: 0 12px 32px rgba(16, 185, 129, 0.3);
+            "
+          >
+            <i
+              class="bi bi-check-lg"
+              style="font-size: 2.5rem; color: #fff"
+            ></i>
+          </div>
         </div>
+
+        <h1
+          class="fw-bold mb-2"
+          style="
+            font-size: 1.75rem;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+          "
+        >
+          Đặt Hàng Thành Công! 🎉
+        </h1>
+        <p
+          style="
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.75rem;
+          "
+        >
+          Cảm ơn bạn đã tin tưởng QTTechzone. Đơn hàng
+          <strong style="color: var(--primary)">#{{ order.id }}</strong>
+          của bạn đã được ghi nhận và đang chờ xử lý.
+        </p>
+
+        <!-- Order Info -->
+        <div
+          class="text-start rounded-3 p-4 mb-4"
+          style="background: var(--bg); border: 1px solid var(--border)"
+        >
+          <h6
+            class="fw-bold mb-3 pb-2"
+            style="
+              border-bottom: 1px solid var(--border);
+              font-size: 0.85rem;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              color: var(--text-secondary);
+            "
+          >
+            <i class="bi bi-info-circle me-2" style="color: var(--primary)"></i
+            >Thông tin nhận hàng
+          </h6>
+          <div
+            class="d-flex align-items-center gap-2 mb-2"
+            style="font-size: 0.9rem"
+          >
+            <i
+              class="bi bi-person"
+              style="color: var(--primary); width: 16px; flex-shrink: 0"
+            ></i>
+            <span style="color: var(--text-secondary)">Người nhận:</span>
+            <strong style="color: var(--text-primary)"
+              >{{ order.fullname }}</strong
+            >
+          </div>
+          <div
+            class="d-flex align-items-center gap-2 mb-2"
+            style="font-size: 0.9rem"
+          >
+            <i
+              class="bi bi-telephone"
+              style="color: var(--primary); width: 16px; flex-shrink: 0"
+            ></i>
+            <span style="color: var(--text-secondary)">Điện thoại:</span>
+            <strong style="color: var(--text-primary)"
+              >{{ order.phone }}</strong
+            >
+          </div>
+          <div
+            class="d-flex align-items-start gap-2 mb-2"
+            style="font-size: 0.9rem"
+          >
+            <i
+              class="bi bi-geo-alt mt-1"
+              style="color: var(--primary); width: 16px; flex-shrink: 0"
+            ></i>
+            <span style="color: var(--text-secondary)">Địa chỉ:</span>
+            <strong style="color: var(--text-primary)"
+              >{{ order.address }}, {{ order.city }}</strong
+            >
+          </div>
+          <div
+            class="d-flex align-items-center gap-2 pt-3 mt-2"
+            style="border-top: 1px solid var(--border)"
+          >
+            <i
+              class="bi bi-wallet2"
+              style="color: var(--danger); width: 16px; flex-shrink: 0"
+            ></i>
+            <span style="color: var(--text-secondary)">Tổng thanh toán:</span>
+            <strong style="color: var(--danger); font-size: 1.1rem"
+              >{{ order.total_price|currency }}₫</strong
+            >
+          </div>
+        </div>
+
+        <p
+          style="
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.75rem;
+          "
+        >
+          <i class="bi bi-bell me-1"></i>
+          Chúng tôi sẽ liên hệ xác nhận đơn hàng trong vòng 1-2 giờ làm việc.
+        </p>
+
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+          <a
+            href="{% url 'order_history_detail' order.id %}"
+            class="btn btn-outline-primary px-4"
+            style="border-radius: var(--radius-md)"
+          >
+            <i class="bi bi-receipt me-2"></i>Xem đơn hàng
+          </a>
+          <a
+            href="{% url 'home' %}"
+            class="btn btn-primary px-4"
+            style="border-radius: var(--radius-md)"
+          >
+            <i class="bi bi-house me-2"></i>Về trang chủ
+          </a>
+        </div>
+      </div>
     </div>
+  </div>
 </div>
 {% endblock %}

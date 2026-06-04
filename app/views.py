@@ -444,6 +444,54 @@ def order_success(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
     return render(request, 'app/order_success.html', {'order': order, 'cart_count': get_cart_count(request)})
 
+def user_cancel_order(request, order_id):
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+    
+    # 1. Chỉ cho phép khách tự hủy khi hàng chưa xuất kho (pending hoặc confirmed)
+    if order.status not in ['pending', 'confirmed']:
+        messages.error(request, 'Đơn hàng đang trên đường giao hoặc đã hoàn tất, bạn không thể tự hủy. Vui lòng liên hệ CSKH.')
+        return redirect('order_history_detail', order_id=order.id)
+
+    try:
+        with transaction.atomic():
+            locked_order = Order.objects.select_for_update().get(id=order.id)
+            
+            # Double check trạng thái sau khi lock
+            if locked_order.status not in ['pending', 'confirmed']:
+                messages.error(request, 'Trạng thái đơn hàng đã thay đổi, không thể hủy.')
+                return redirect('order_history_detail', order_id=order.id)
+
+            locked_order.status = 'cancelled'
+
+            # 2. Xử lý logic theo dòng tiền
+            if locked_order.is_paid:
+                # Đã thanh toán online -> Chuyển sang chờ hoàn tiền
+                locked_order.payment_status = 'refunding'
+                locked_order.note = f"{locked_order.note}\n[Hệ thống] Khách tự hủy đơn. Chuyển kế toán hoàn tiền."
+                
+                # Trả lại kho vật lý vì đơn online đã trừ stock khi thanh toán thành công
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.stock += item.quantity
+                        item.product.save()
+            else:
+                # Chưa thanh toán (COD hoặc pending MoMo/VNPay)
+                locked_order.payment_status = 'failed' 
+                locked_order.note = f"{locked_order.note}\n[Hệ thống] Khách tự hủy đơn COD/Chưa thanh toán."
+                
+                # Trả lại kho tạm giữ (vì COD chỉ giữ reserved_stock lúc chốt đơn)
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+
+            locked_order.save()
+            messages.success(request, 'Đã hủy đơn hàng thành công.')
+
+    except Exception as e:
+        messages.error(request, 'Đã xảy ra lỗi khi hủy đơn. Vui lòng thử lại.')
+        
+    return redirect('order_history_detail', order_id=order.id)
 
 # ─── VNPay Return ─────────────────────────────────────────────────────────────
 def vnpay_return(request):
