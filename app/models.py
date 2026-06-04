@@ -146,6 +146,8 @@ class Order(models.Model):
         ('pending', 'Chờ thanh toán'),
         ('paid', 'Đã thanh toán'),
         ('failed', 'Thanh toán thất bại'),
+        ('refunding', 'Chờ hoàn tiền'), 
+        ('refunded', 'Đã hoàn tiền'),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='orders')
@@ -178,6 +180,16 @@ class Order(models.Model):
             'cancelled': 'danger',
         }
         return mapping.get(self.status, 'secondary')
+
+    def get_payment_status_display_class(self):
+        mapping = {
+            'pending': 'warning',       
+            'paid': 'success',          
+            'failed': 'danger',         
+            'refunding': 'info',        
+            'refunded': 'secondary',    
+        }
+        return mapping.get(self.payment_status, 'secondary')
 
 
 class OrderItem(models.Model):
