@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Sum
 from django.conf import settings
 from django.core.cache import cache
 from django.forms.models import model_to_dict
@@ -1144,6 +1144,8 @@ class AdminDashboardView(StaffRequiredMixin, ListView):
         context['recent_orders'] = Order.objects.select_related('user').prefetch_related('items')[:5]
         context['order_status_stats'] = Order.objects.values('status').annotate(total=Count('id'))
         context['recent_logs'] = AdminActionLog.objects.select_related('admin_user')[:10]
+        revenue_data = Order.objects.filter(payment_status='paid').aggregate(total=Sum('total_price'))        
+        context['total_revenue'] = revenue_data['total'] or 0
         return context
 
 

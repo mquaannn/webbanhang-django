@@ -10,11 +10,55 @@
         <a href="{% url 'manage_log_list' %}" class="btn btn-outline-secondary"><i class="bi bi-clock-history"></i> Lịch sử thao tác</a>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted">Sản phẩm</div><h4>{{ product_count }}</h4></div></div></div>
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted">Danh mục</div><h4>{{ category_count }}</h4></div></div></div>
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted">Người dùng</div><h4>{{ user_count }}</h4></div></div></div>
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted">Đơn hàng</div><h4>{{ order_count }}</h4><small class="text-warning">Chờ xử lý: {{ pending_orders }}</small></div></div></div>
+    <div class="row row-cols-1 row-cols-md-5 g-3 mb-4">
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted mb-1">Doanh thu</div>
+                    <h4 class="mb-0 text-success">{{ total_revenue|default:"0"|currency }} đ</h4>
+                    <small class="text-success">Đã thu</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted mb-1">Sản phẩm</div>
+                    <h4 class="mb-0">{{ product_count }}</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted mb-1">Danh mục</div>
+                    <h4 class="mb-0">{{ category_count }}</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted mb-1">Người dùng</div>
+                    <h4 class="mb-0">{{ user_count }}</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body flex-column d-flex justify-content-between">
+                    <div>
+                        <div class="text-muted mb-1">Đơn hàng</div>
+                        <h4 class="mb-0">{{ order_count }}</h4>
+                    </div>
+                    <small class="text-warning mt-2 d-block border-top pt-1">Chờ xử lý: {{ pending_orders }}</small>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row g-3 mb-4">
@@ -27,10 +71,10 @@
     <div class="row g-4">
         <div class="col-lg-7">
             <div class="card shadow-sm">
-                <div class="card-header">Đơn hàng mới nhất</div>
+                <div class="card-header bg-white fw-bold py-3">Đơn hàng mới nhất</div>
                 <div class="table-responsive">
-                    <table class="table mb-0">
-                        <thead><tr><th>#</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                    <table class="table mb-0 table-hover align-middle">
+                        <thead class="table-light"><tr><th>#</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
                         <tbody>
                             {% for order in recent_orders %}
                             <tr>
@@ -38,31 +82,32 @@
                                 <td>{{ order.fullname }}</td>
                                 <td>{{ order.total_price|currency }} đ</td>
                                 <td><span class="badge bg-{{ order.get_status_display_class }}">{{ order.get_status_display }}</span></td>
-                                <td><a href="{% url 'manage_order_update' order.id %}" class="btn btn-sm btn-outline-primary">Xem</a></td>
+                                <td class="text-end"><a href="{% url 'manage_order_update' order.id %}" class="btn btn-sm btn-outline-primary">Xem</a></td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="5" class="text-center py-3">Chưa có đơn hàng.</td></tr>
+                            <tr><td colspan="5" class="text-center py-4 text-muted">Chưa có đơn hàng.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
+        
         <div class="col-lg-5">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header">Tồn kho thấp (<= 5)</div>
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-bold py-3">Tồn kho thấp (<= 5)</div>
                 <ul class="list-group list-group-flush">
                     {% for product in low_stock_products %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                         <span>{{ product.name }}</span>
-                        <span class="badge bg-danger">{{ product.stock }}</span>
+                        <span class="badge bg-danger rounded-pill">{{ product.stock }}</span>
                     </li>
                     {% empty %}
-                    <li class="list-group-item text-center">Không có sản phẩm sắp hết hàng.</li>
+                    <li class="list-group-item text-center py-4 text-muted">Không có sản phẩm sắp hết hàng.</li>
                     {% endfor %}
                 </ul>
                 {% if is_paginated %}
-                <div class="card-footer bg-white">
+                <div class="card-footer bg-white py-3">
                     <div class="d-flex justify-content-between">
                         {% if page_obj.has_previous %}
                         <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-sm btn-outline-secondary">Trang trước</a>
@@ -78,28 +123,30 @@
                 </div>
                 {% endif %}
             </div>
-            <div class="card shadow-sm">
-                <div class="card-header">Thống kê trạng thái đơn</div>
+            
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-bold py-3">Thống kê trạng thái đơn</div>
                 <ul class="list-group list-group-flush">
                     {% for s in order_status_stats %}
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span>{{ s.status }}</span><strong>{{ s.total }}</strong>
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="text-capitalize">{{ s.status }}</span><strong class="badge bg-secondary rounded-pill">{{ s.total }}</strong>
                     </li>
                     {% empty %}
-                    <li class="list-group-item text-center">Chưa có dữ liệu.</li>
+                    <li class="list-group-item text-center py-4 text-muted">Chưa có dữ liệu.</li>
                     {% endfor %}
                 </ul>
             </div>
+            
             <div class="card shadow-sm mt-3">
-                <div class="card-header">Thao tác admin gần đây</div>
+                <div class="card-header bg-white fw-bold py-3">Thao tác admin gần đây</div>
                 <ul class="list-group list-group-flush">
                     {% for log in recent_logs %}
-                    <li class="list-group-item">
-                        <div class="small text-muted">{{ log.created_at|date:"d/m/Y H:i" }}</div>
+                    <li class="list-group-item py-3">
+                        <div class="small text-muted mb-1"><i class="bi bi-clock"></i> {{ log.created_at|date:"d/m/Y H:i" }}</div>
                         <div><strong>{{ log.admin_user.username|default:"N/A" }}</strong> - {{ log.description }}</div>
                     </li>
                     {% empty %}
-                    <li class="list-group-item text-center">Chưa có thao tác.</li>
+                    <li class="list-group-item text-center py-4 text-muted">Chưa có thao tác.</li>
                     {% endfor %}
                 </ul>
             </div>

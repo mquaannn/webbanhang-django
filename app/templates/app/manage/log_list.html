@@ -1,83 +1,184 @@
 {% extends 'app/base.html' %}
+{% load custom_filters %} 
 
-{% block title %}Lịch sử thao tác admin{% endblock %}
+{% block title %}Lịch sử thao tác Admin{% endblock %}
 
 {% block content %}
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-clock-history"></i> Lịch sử thao tác admin</h2>
-        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-dark">Dashboard</a>
+        <h2 class="mb-0"><i class="bi bi-clock-history"></i> Lịch sử thao tác</h2>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Về Dashboard</a>
     </div>
 
-    <form class="row g-2 mb-3" method="get">
-        <div class="col-md-8"><input class="form-control" name="q" value="{{ search_query }}" placeholder="Tìm theo mô tả, object, admin..."></div>
-        <div class="col-md-2">
-            <select name="action" class="form-select">
-                <option value="">Tất cả hành động</option>
-                {% for k, v in action_choices %}
-                <option value="{{ k }}" {% if action_filter == k %}selected{% endif %}>{{ v }}</option>
-                {% endfor %}
-            </select>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-5">
+                    <input type="text" name="q" class="form-control" placeholder="Tìm tên admin, mô tả, ID mục tiêu..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-4">
+                    <select name="action" class="form-select">
+                        <option value="">-- Tất cả hành động --</option>
+                        {% for val, label in action_choices %}
+                            <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Lọc</button>
+                </div>
+            </form>
         </div>
-        <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Lọc</button></div>
-    </form>
+    </div>
 
     <div class="card shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead><tr><th>Thời gian</th><th>Admin</th><th>Hành động</th><th>Đối tượng</th><th>Mô tả</th><th>Audit</th></tr></thead>
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Admin</th>
+                        <th>Hành động</th>
+                        <th>Mục tiêu</th>
+                        <th>Mô tả chi tiết</th>
+                        <th class="text-end">Đối soát</th>
+                    </tr>
+                </thead>
                 <tbody>
                     {% for log in logs %}
                     <tr>
                         <td>{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
-                        <td>{{ log.admin_user.username|default:"N/A" }}</td>
-                        <td><span class="badge bg-secondary">{{ log.action }}</span></td>
-                        <td>{{ log.target_type }} #{{ log.target_id }}</td>
-                        <td>{{ log.description }}</td>
+                        <td><strong>{{ log.admin_user.username|default:"System" }}</strong></td>
                         <td>
-                            {% if log.before_data or log.after_data %}
-                            <details>
-                                <summary>Xem</summary>
-                                {% if log.before_data %}
-                                <div class="small text-muted mt-1">Before: {{ log.before_data }}</div>
-                                {% endif %}
-                                {% if log.after_data %}
-                                <div class="small text-muted">After: {{ log.after_data }}</div>
-                                {% endif %}
-                            </details>
+                            {% if log.action == 'create' %}
+                                <span class="badge bg-success">Tạo mới</span>
+                            {% elif log.action == 'update' %}
+                                <span class="badge bg-warning text-dark">Cập nhật</span>
+                            {% elif log.action == 'delete' %}
+                                <span class="badge bg-danger">Xóa</span>
                             {% else %}
-                            <span class="text-muted small">-</span>
+                                <span class="badge bg-secondary">{{ log.action }}</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info text-dark">{{ log.target_type }} #{{ log.target_id }}</span></td>
+                        <td>{{ log.description }}</td>
+                        <td class="text-end">
+                            {% if log.before_data or log.after_data %}
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#logModal{{ log.id }}">
+                                <i class="bi bi-eye"></i> Xem Data
+                            </button>
                             {% endif %}
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="6" class="text-center py-3">Chưa có lịch sử thao tác.</td></tr>
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Không tìm thấy lịch sử thao tác nào.</td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        
+        {% if is_paginated %}
+        <div class="card-footer bg-white py-3">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?q={{ search_query }}&action={{ action_filter }}&page={{ page_obj.previous_page_number }}">Trang trước</a></li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Trang trước</span></li>
+                {% endif %}
+                
+                <li class="page-item disabled"><span class="page-link">Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?q={{ search_query }}&action={{ action_filter }}&page={{ page_obj.next_page_number }}">Trang sau</a></li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Trang sau</span></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
     </div>
-
-    {% if is_paginated %}
-    <nav class="mt-3">
-        <ul class="pagination justify-content-center">
-            {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&action={{ action_filter }}">Trang trước</a></li>
-            {% else %}
-            <li class="page-item disabled"><span class="page-link">Trang trước</span></li>
-            {% endif %}
-            {% for num in page_obj.paginator.page_range %}
-            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                <a class="page-link" href="?page={{ num }}&q={{ search_query }}&action={{ action_filter }}">{{ num }}</a>
-            </li>
-            {% endfor %}
-            {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&action={{ action_filter }}">Trang sau</a></li>
-            {% else %}
-            <li class="page-item disabled"><span class="page-link">Trang sau</span></li>
-            {% endif %}
-        </ul>
-    </nav>
-    {% endif %}
 </div>
+
+{% for log in logs %}
+    {% if log.before_data or log.after_data %}
+    <div class="modal fade" id="logModal{{ log.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Đối soát dữ liệu: {{ log.description }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body bg-light">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-danger shadow-sm">
+                                <div class="card-header bg-danger text-white fw-bold">Dữ liệu trước (Before)</div>
+                                <div class="card-body p-0">
+                                    {% if log.before_data %}
+                                        <table class="table table-bordered table-hover mb-0 bg-white">
+                                            <tbody>
+                                                {% for key, value in log.before_data.items %}
+                                                <tr>
+                                                    <td class="bg-light fw-bold text-secondary" style="width: 40%;">{{ key }}</td>
+                                                    <td class="text-break">
+                                                        {% if value is True %}
+                                                            <span class="badge bg-success">True</span>
+                                                        {% elif value is False %}
+                                                            <span class="badge bg-secondary">False</span>
+                                                        {% elif value == "" or value is None %}
+                                                            <span class="text-muted fst-italic">Trống</span>
+                                                        {% else %}
+                                                            {{ value }}
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    {% else %}
+                                        <div class="p-4 text-muted fst-italic text-center">Không có dữ liệu (Thường là hành động Tạo mới)</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-success shadow-sm">
+                                <div class="card-header bg-success text-white fw-bold">Dữ liệu sau (After)</div>
+                                <div class="card-body p-0">
+                                    {% if log.after_data %}
+                                        <table class="table table-bordered table-hover mb-0 bg-white">
+                                            <tbody>
+                                                {% for key, value in log.after_data.items %}
+                                                <tr>
+                                                    <td class="bg-light fw-bold text-secondary" style="width: 40%;">{{ key }}</td>
+                                                    <td class="text-break">
+                                                        {% if value is True %}
+                                                            <span class="badge bg-success">True</span>
+                                                        {% elif value is False %}
+                                                            <span class="badge bg-secondary">False</span>
+                                                        {% elif value == "" or value is None %}
+                                                            <span class="text-muted fst-italic">Trống</span>
+                                                        {% else %}
+                                                            {{ value }}
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    {% else %}
+                                        <div class="p-4 text-muted fst-italic text-center">Không có dữ liệu (Thường là hành động Xóa)</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
 {% endblock %}
