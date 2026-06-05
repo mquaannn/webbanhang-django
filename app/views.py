@@ -18,9 +18,9 @@ from .forms import (
     CategoryForm, AdminUserForm, OrderAdminForm, AdminUserCreateForm
 )
 from .vnpay import VNPay
-from .momo import MoMo
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
+from django.urls import reverse
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.paginator import Paginator
 from django.contrib.sites.shortcuts import get_current_site
@@ -33,7 +33,7 @@ from django.contrib.auth import get_user_model
 from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_str
 from django.db import transaction
-
+from .paypal import PayPalAPI
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -396,36 +396,34 @@ def checkout(request):
                 )
                 return redirect(pay_url)
 
-            elif payment_method == 'momo':
-                momo_config = {
-                    'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
-                    'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
-                    'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
-                    'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
-                    'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
-                }
-                gateway = MoMo(momo_config)
-                pay_url = gateway.get_payment_url(
-                    order_id=order.id,
-                    amount=int(order.total_price),
-                    order_desc=f'Thanh toan don hang #{order.id}',
-                )
+            elif payment_method == 'paypal':
+                paypal_api = PayPalAPI(settings.PAYPAL_CLIENT_ID, settings.PAYPAL_SECRET, settings.PAYPAL_MODE)
                 
-                if pay_url:
-                    return redirect(pay_url)
-                else:
-                    # Nếu lỗi API MoMo (tạo URL thất bại) -> Rollback thủ công
+                # Chuyển đổi VNĐ sang USD (Tạm tính tỷ giá 25,400)
+                amount_usd = round(float(order.total_price) / 25400, 2)
+                
+                # PayPal cho phép cấu hình linh hoạt URL trả về ngay trong lúc gọi API
+                return_url = request.build_absolute_uri(reverse('paypal_return')) + f"?order_id={order.id}"
+                cancel_url = request.build_absolute_uri(reverse('paypal_cancel')) + f"?order_id={order.id}"
+                
+                try:
+                    paypal_response = paypal_api.create_order(order.id, amount_usd, return_url, cancel_url)
+                    
+                    # Tìm link chuyển hướng user sang PayPal
+                    for link in paypal_response.get('links', []):
+                        if link['rel'] == 'approve':
+                            return redirect(link['href'])
+                            
+                except Exception as e:
+                    # Rollback thủ công nếu lỗi API (Giống hệt MoMo)
                     order.payment_status = 'failed'
                     order.status = 'cancelled'
                     order.save()
-                    
-                    # Trả lại reserved_stock
                     for order_item in order.items.all():
                         if order_item.product:
                             order_item.product.reserved_stock -= order_item.quantity
                             order_item.product.save()
-                            
-                    messages.error(request, 'Không thể kết nối tới MoMo lúc này. Vui lòng thử lại sau.')
+                    messages.error(request, 'Không thể kết nối tới PayPal lúc này.')
                     return redirect('checkout')
 
             else:
@@ -628,56 +626,89 @@ def vnpay_ipn(request):
     except Exception as e:
         return JsonResponse({'RspCode': '99', 'Message': 'Unknown error'})
 
-# ─── MoMo Return ──────────────────────────────────────────────────────────────
-def momo_return(request):
-    """Handle MoMo redirect after payment."""
-    params = request.GET.dict()
-    momo_config = {
-        'MOMO_PARTNER_CODE': settings.MOMO_PARTNER_CODE,
-        'MOMO_ACCESS_KEY': settings.MOMO_ACCESS_KEY,
-        'MOMO_SECRET_KEY': settings.MOMO_SECRET_KEY,
-        'MOMO_RETURN_URL': settings.MOMO_RETURN_URL,
-        'MOMO_NOTIFY_URL': settings.MOMO_NOTIFY_URL,
-    }
-    gateway = MoMo(momo_config)
-    is_valid = gateway.verify_return(params)
-    result_code = params.get('resultCode', '')
-    order_ref = params.get('orderId', '')     # e.g. 'ORDER-5-abc12345'
-    txn_id = params.get('transId', '')
+# ─── PayPal Return & Cancel ───────────────────────────────────────────────────
+def paypal_return(request):
+    """Xử lý Capture tiền sau khi khách Approve trên PayPal."""
+    paypal_order_id = request.GET.get('token')
+    local_order_id = request.GET.get('order_id')
 
-    # Extract original order ID from the compound orderId
     try:
-        order_id = int(order_ref.split('-')[1])
-        order = Order.objects.get(id=order_id)
-    except (IndexError, ValueError, Order.DoesNotExist):
+        order = Order.objects.get(id=local_order_id)
+    except Order.DoesNotExist:
         messages.error(request, 'Không tìm thấy đơn hàng.')
         return redirect('home')
 
-    if is_valid and result_code == '0':
-        order.payment_status = 'paid'
-        order.is_paid = True
-        order.payment_id = str(txn_id)
-        order.save()
-        cart, _ = Cart.objects.get_or_create(user=order.user)
-        ordered_product_ids = order.items.values_list('product_id', flat=True)
-        cart.items.filter(product_id__in=ordered_product_ids).delete()
-        messages.success(request, f'Thanh toán MoMo thành công! Mã giao dịch: {txn_id}')
-        return redirect('order_success', order_id=order.id)
-    else:
-        order.payment_status = 'failed'
-        order.save()
-        for order_item in order.items.all():
-            if order_item.product:
-                order_item.product.stock += order_item.quantity
-                order_item.product.save()
-        messages.error(request, 'Thanh toán MoMo thất bại hoặc bị hủy. Giỏ hàng của bạn vẫn được giữ nguyên.')
-        return redirect('payment_failed', order_id=order.id)
+    paypal_api = PayPalAPI(settings.PAYPAL_CLIENT_ID, settings.PAYPAL_SECRET, settings.PAYPAL_MODE)
 
+    with transaction.atomic():
+        locked_order = Order.objects.select_for_update().get(id=order.id)
+        
+        if locked_order.payment_status == 'pending':
+            # Thực hiện Capture (Chốt tiền ngầm từ Server)
+            capture_res = paypal_api.capture_order(paypal_order_id)
+            status = capture_res.get('status')
+            
+            if status == 'COMPLETED':
+                locked_order.payment_status = 'paid'
+                locked_order.is_paid = True
+                locked_order.payment_id = paypal_order_id
+                locked_order.status = 'confirmed'
+                locked_order.save()
+                
+                # Trừ kho vật lý, nhả kho tạm giữ
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.stock -= item.quantity
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
 
-def momo_notify(request):
-    """MoMo IPN endpoint — just returns 200 OK (real verification done on return URL)."""
-    return HttpResponse(status=200)
+                # Xóa giỏ hàng
+                cart, _ = Cart.objects.get_or_create(user=locked_order.user)
+                ordered_product_ids = locked_order.items.values_list('product_id', flat=True)
+                cart.items.filter(product_id__in=ordered_product_ids).delete()
+                
+                messages.success(request, f'Thanh toán PayPal thành công! Mã GD: {paypal_order_id}')
+                return redirect('order_success', order_id=locked_order.id)
+            else:
+                locked_order.payment_status = 'failed'
+                locked_order.status = 'cancelled'
+                locked_order.save()
+                
+                # Rollback kho
+                for item in locked_order.items.all():
+                    if item.product:
+                        item.product.reserved_stock -= item.quantity
+                        item.product.save()
+                        
+                messages.error(request, 'Giao dịch PayPal không thành công hoặc bị từ chối.')
+                return redirect('payment_failed', order_id=locked_order.id)
+        else:
+            # Đơn đã xử lý
+            return redirect('order_success', order_id=locked_order.id)
 
+def paypal_cancel(request):
+    """Xử lý khi khách bấm nút Cancel ngay trên màn hình PayPal."""
+    local_order_id = request.GET.get('order_id')
+    try:
+        order = Order.objects.get(id=local_order_id)
+    except Order.DoesNotExist:
+        return redirect('cart')
+
+    with transaction.atomic():
+        locked_order = Order.objects.select_for_update().get(id=order.id)
+        if locked_order.payment_status == 'pending':
+            locked_order.payment_status = 'failed'
+            locked_order.status = 'cancelled'
+            locked_order.save()
+            
+            # Rollback kho tạm giữ
+            for item in locked_order.items.all():
+                if item.product:
+                    item.product.reserved_stock -= item.quantity
+                    item.product.save()
+
+    messages.error(request, 'Bạn đã hủy giao dịch PayPal. Giỏ hàng được giữ nguyên.')
+    return redirect('payment_failed', order_id=locked_order.id)
 
 @login_required
 def payment_failed(request, order_id):
