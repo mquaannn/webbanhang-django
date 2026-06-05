@@ -15,3 +15,7 @@ AUTHENTICATION_BACKENDS = [
     'app.backends.EmailOrPhoneBackend',          
     'django.contrib.auth.backends.ModelBackend',
 ]
+
+PAYPAL_CLIENT_ID = os.getenv('PAYPAL_CLIENT_ID')
+PAYPAL_SECRET = os.getenv('PAYPAL_SECRET')
+PAYPAL_MODE = os.getenv('PAYPAL_MODE', 'sandbox')
