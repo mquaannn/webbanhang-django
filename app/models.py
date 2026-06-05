@@ -140,7 +140,7 @@ class Order(models.Model):
         ('cod', 'Thanh toán khi nhận hàng (COD)'),
         ('transfer', 'Chuyển khoản ngân hàng'),
         ('vnpay', 'Thanh toán qua VNPay'),
-        ('paypal', 'Thanh toán qua Paypal'),
+        ('momo', 'Thanh toán qua MoMo'),
     ]
     PAYMENT_STATUS_CHOICES = [
         ('pending', 'Chờ thanh toán'),
