@@ -162,7 +162,6 @@ def product_list(request):
     }
     return render(request, 'app/product_list.html', context)
 
-
 def product_detail(request, slug):
     product = get_object_or_404(Product, slug=slug, is_active=True)
     
@@ -196,7 +195,6 @@ def product_detail(request, slug):
     }
     return render(request, 'app/product_detail.html', context)
 
-
 # ─── Cart ─────────────────────────────────────────────────────────────────────
 @login_required
 def cart_view(request):
@@ -208,7 +206,6 @@ def cart_view(request):
         'cart_count': cart.total_items,
     }
     return render(request, 'app/cart.html', context)
-
 
 @login_required
 def add_to_cart(request, product_id):
@@ -238,7 +235,6 @@ def add_to_cart(request, product_id):
 
     messages.success(request, f'Đã thêm <strong>{product.name}</strong> vào giỏ hàng!')
     return redirect('cart')
-
 
 @login_required
 def update_cart(request, item_id):
@@ -298,14 +294,12 @@ def update_cart(request, item_id):
         })
     return redirect('cart')
 
-
 @login_required
 def remove_from_cart(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
     item.delete()
     messages.success(request, 'Đã xóa sản phẩm khỏi giỏ hàng.')
     return redirect('cart')
-
 
 # ─── Checkout & Order ─────────────────────────────────────────────────────────
 @login_required
@@ -716,7 +710,6 @@ def payment_failed(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
     return render(request, 'app/payment_failed.html', {'order': order, 'cart_count': get_cart_count(request)})
 
-
 # ─── Authentication ───────────────────────────────────────────────────────────
 def login_view(request):
     if request.user.is_authenticated:
@@ -870,7 +863,6 @@ def logout_view(request):
     messages.info(request, 'Bạn đã đăng xuất thành công.')
     return redirect('home')
 
-
 # ─── Profile ──────────────────────────────────────────────────────────────────
 @login_required
 def profile_view(request):
@@ -929,7 +921,6 @@ def profile_view(request):
         'cart_count': get_cart_count(request),
     }
     return render(request, 'app/profile.html', context)
-
 
 @login_required
 def order_history_detail(request, order_id):
@@ -1032,7 +1023,6 @@ class ProductListView(StaffRequiredMixin, ListView):
         context['categories'] = Category.objects.filter(parent__isnull=True).order_by('name')
         return context
 
-
 class ProductCreateView(StaffRequiredMixin, CreateView):
     model = Product
     form_class = ProductForm
@@ -1060,7 +1050,6 @@ class ProductCreateView(StaffRequiredMixin, CreateView):
         context['cart_count'] = get_cart_count(self.request)
         context['title'] = 'Thêm sản phẩm mới'
         return context
-
 
 class ProductUpdateView(StaffRequiredMixin, UpdateView):
     model = Product
@@ -1095,7 +1084,6 @@ class ProductUpdateView(StaffRequiredMixin, UpdateView):
         context['title'] = 'Chỉnh sửa sản phẩm'
         return context
 
-
 class ProductDeleteView(StaffRequiredMixin, DeleteView):
     model = Product
     template_name = 'app/manage/product_confirm_delete.html'
@@ -1123,7 +1111,6 @@ class ProductDeleteView(StaffRequiredMixin, DeleteView):
         context['cart_count'] = get_cart_count(self.request)
         return context
 
-
 class AdminDashboardView(StaffRequiredMixin, ListView):
     model = Product
     template_name = 'app/manage/dashboard.html'
@@ -1145,7 +1132,6 @@ class AdminDashboardView(StaffRequiredMixin, ListView):
         context['order_status_stats'] = Order.objects.values('status').annotate(total=Count('id'))
         context['recent_logs'] = AdminActionLog.objects.select_related('admin_user')[:10]
         return context
-
 
 class CategoryListView(StaffRequiredMixin, ListView):
     model = Category
@@ -1172,7 +1158,6 @@ class CategoryListView(StaffRequiredMixin, ListView):
         context['kind'] = self.request.GET.get('kind', '').strip()
         return context
 
-
 class CategoryCreateView(StaffRequiredMixin, CreateView):
     model = Category
     form_class = CategoryForm
@@ -1197,7 +1182,6 @@ class CategoryCreateView(StaffRequiredMixin, CreateView):
         context['cart_count'] = get_cart_count(self.request)
         context['title'] = 'Thêm danh mục mới'
         return context
-
 
 class CategoryUpdateView(StaffRequiredMixin, UpdateView):
     model = Category
@@ -1225,7 +1209,6 @@ class CategoryUpdateView(StaffRequiredMixin, UpdateView):
         context['cart_count'] = get_cart_count(self.request)
         context['title'] = 'Chỉnh sửa danh mục'
         return context
-
 
 class CategoryDeleteView(StaffRequiredMixin, DeleteView):
     model = Category
@@ -1257,7 +1240,6 @@ class CategoryDeleteView(StaffRequiredMixin, DeleteView):
         context['cart_count'] = get_cart_count(self.request)
         return context
 
-
 class AdminUserListView(StaffRequiredMixin, ListView):
     model = User
     template_name = 'app/manage/user_list.html'
@@ -1281,7 +1263,6 @@ class AdminUserListView(StaffRequiredMixin, ListView):
         context['cart_count'] = get_cart_count(self.request)
         context['search_query'] = self.request.GET.get('q', '').strip()
         return context
-
 
 class AdminUserCreateView(StaffRequiredMixin, CreateView):
     model = User
@@ -1307,7 +1288,6 @@ class AdminUserCreateView(StaffRequiredMixin, CreateView):
         context['cart_count'] = get_cart_count(self.request)
         context['title'] = "Thêm người dùng mới"
         return context
-
 
 class AdminUserUpdateView(StaffRequiredMixin, UpdateView):
     model = User
@@ -1336,7 +1316,6 @@ class AdminUserUpdateView(StaffRequiredMixin, UpdateView):
         context['title'] = f"Chỉnh sửa tài khoản: {self.object.username}"
         return context
 
-
 class AdminUserDeleteView(StaffRequiredMixin, DeleteView):
     model = User
     template_name = 'app/manage/user_confirm_delete.html'
@@ -1363,7 +1342,6 @@ class AdminUserDeleteView(StaffRequiredMixin, DeleteView):
         context = super().get_context_data(**kwargs)
         context['cart_count'] = get_cart_count(self.request)
         return context
-
 
 class AdminOrderListView(StaffRequiredMixin, ListView):
     model = Order
@@ -1418,7 +1396,6 @@ class AdminOrderListView(StaffRequiredMixin, ListView):
         context['payment_method_choices'] = Order.PAYMENT_CHOICES
         return context
 
-
 class AdminOrderUpdateView(StaffRequiredMixin, UpdateView):
     model = Order
     form_class = OrderAdminForm
@@ -1428,11 +1405,15 @@ class AdminOrderUpdateView(StaffRequiredMixin, UpdateView):
     def form_valid(self, form):
         old_data = model_snapshot(self.get_object(), ['status', 'payment_status', 'is_paid', 'note'])
         
-        # Hoàn lại số lượng kho nếu đơn hàng bị hủy
         if old_data and old_data['status'] != 'cancelled' and form.cleaned_data['status'] == 'cancelled':
             for order_item in self.object.items.all():
                 if order_item.product:
-                    order_item.product.stock += order_item.quantity
+                    if self.object.is_paid:
+                        # Nếu đơn ĐÃ THANH TOÁN: Lúc này `stock` thực tế đã bị trừ (qua IPN/Return) -> Cộng lại `stock`
+                        order_item.product.stock += order_item.quantity
+                    else:
+                        # Nếu đơn CHƯA THANH TOÁN (COD, Pending): Mới chỉ bị giam `reserved_stock` -> Nhả `reserved_stock`
+                        order_item.product.reserved_stock -= order_item.quantity
                     order_item.product.save()
 
         messages.success(self.request, f"Cập nhật đơn hàng #{self.object.id} thành công!")
@@ -1454,7 +1435,6 @@ class AdminOrderUpdateView(StaffRequiredMixin, UpdateView):
         context['title'] = f"Cập nhật đơn hàng #{self.object.id}"
         context['order_items'] = self.object.items.all()
         return context
-
 
 class AdminActionLogListView(StaffRequiredMixin, ListView):
     model = AdminActionLog
