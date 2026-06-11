@@ -742,13 +742,17 @@ def payment_failed(request, order_id):
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('home')
+        
     if request.method == 'POST':
         ip = get_client_ip(request) or 'unknown'
         rate_key = f"login_attempts:{ip}"
+        
         if is_rate_limited(rate_key, limit=10, window_seconds=300):
             messages.error(request, 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 5 phút.')
             return redirect('login')
+            
         form = LoginForm(request, data=request.POST)
+        
         if form.is_valid():
             user = form.get_user()
             login(request, user)
@@ -756,9 +760,44 @@ def login_view(request):
             messages.success(request, f'Chào mừng trở lại, <strong>{user.first_name or user.username}</strong>!')
             return redirect(request.GET.get('next', 'home'))
         else:
-            messages.error(request, 'Tên đăng nhập hoặc mật khẩu không đúng.')
+            # --- RÀO LẠI: KIỂM TRA TÀI KHOẢN CHƯA KÍCH HOẠT ---
+            username_input = request.POST.get('username')
+            password_input = request.POST.get('password')
+            
+            User = get_user_model()
+            # Tìm user theo username, email hoặc số điện thoại (từ model UserProfile)
+            user_obj = User.objects.filter(
+                Q(username=username_input) | 
+                Q(email=username_input) | 
+                Q(profile__phone=username_input)
+            ).first()
+
+            # Nếu tìm thấy user VÀ nhập đúng mật khẩu
+            if user_obj and user_obj.check_password(password_input):
+                if not user_obj.is_active:
+                    is_email = '@' in username_input
+                    
+                    if is_email:
+                        # Trường hợp chưa xác thực Email
+                        messages.warning(request, 'Tài khoản chưa được kích hoạt. Vui lòng kiểm tra hộp thư Email (kể cả mục Spam) để nhấp vào link xác thực.')
+                        return redirect('login')
+                    else:
+                        # Trường hợp chưa xác thực Số điện thoại: Tạo OTP mới và chuyển hướng
+                        otp_code = str(random.randint(100000, 999999))
+                        cache.set(f"otp_{username_input}", otp_code, timeout=300) # Lưu 5 phút
+                        
+                        # Hiện OTP lên màn hình (mô phỏng SMS)
+                        messages.warning(request, f'Tài khoản của bạn chưa xác thực. Mã OTP mới là: {otp_code}')
+                        
+                        # Lưu SĐT vào session và đẩy sang trang verify
+                        request.session['verify_phone'] = username_input
+                        return redirect('verify_otp')
+            
+            # Nếu sai tài khoản hoặc sai mật khẩu thực sự
+            messages.error(request, 'Số điện thoại/Email hoặc mật khẩu không đúng.')
     else:
         form = LoginForm(request)
+        
     return render(request, 'app/login.html', {'form': form})
 
 def register_view(request):
