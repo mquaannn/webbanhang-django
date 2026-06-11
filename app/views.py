@@ -111,9 +111,9 @@ def product_list(request):
 
     if search_query:
         products = products.filter(
-            Q(name__icontains=search_query) |
-            Q(brand__icontains=search_query) |
-            Q(description__icontains=search_query)
+            Q(name__unaccent__icontains=search_query) |
+            Q(brand__unaccent__icontains=search_query) |
+            Q(description__unaccent__icontains=search_query)
         )
 
     if min_price:
@@ -165,17 +165,44 @@ def product_list(request):
 def product_detail(request, slug):
     product = get_object_or_404(Product, slug=slug, is_active=True)
     
+    # --- LOGIC KIỂM TRA QUYỀN ĐÁNH GIÁ ---
+    can_review = False
+    if request.user.is_authenticated:
+        # Kiểm tra xem user đã có đơn hàng nào 'đã giao' chứa sản phẩm này chưa
+        has_purchased = OrderItem.objects.filter(
+            order__user=request.user,
+            order__status='delivered',
+            product=product
+        ).exists()
+        
+        # Kiểm tra xem user đã đánh giá sản phẩm này chưa để tránh spam nhiều lần
+        has_reviewed = Review.objects.filter(
+            user=request.user, 
+            product=product
+        ).exists()
+        
+        # Chỉ được đánh giá nếu đã mua và chưa từng đánh giá
+        can_review = has_purchased and not has_reviewed
+
+    # --- XỬ LÝ POST REVIEW ---
     if request.method == 'POST' and request.user.is_authenticated:
+        # Chặn ngay ở backend nếu user cố tình gửi POST request mà không có quyền
+        if not can_review:
+            messages.error(request, 'Bạn chỉ có thể đánh giá sau khi đã mua và nhận sản phẩm này, hoặc bạn đã đánh giá rồi!')
+            return redirect('product_detail', slug=product.slug)
+
         try:
             rating = int(request.POST.get('rating', 5))
         except ValueError:
             rating = 5
+            
         comment = request.POST.get('comment', '').strip()
         if comment:
             Review.objects.create(product=product, user=request.user, rating=rating, comment=comment)
             messages.success(request, 'Cảm ơn bạn đã đánh giá sản phẩm!')
             return redirect('product_detail', slug=product.slug)
 
+    # --- RENDER DỮ LIỆU ---
     reviews = product.reviews.all()
     avg_rating = sum([r.rating for r in reviews]) / reviews.count() if reviews.exists() else 0
 
@@ -192,6 +219,7 @@ def product_detail(request, slug):
         'reviews': reviews,
         'avg_rating': round(avg_rating, 1),
         'cart_count': get_cart_count(request),
+        'can_review': can_review,
     }
     return render(request, 'app/product_detail.html', context)
 
@@ -954,26 +982,6 @@ class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def handle_no_permission(self):
         messages.error(self.request, 'Bạn không có quyền truy cập khu vực quản trị.')
         return redirect('home')
-
-
-class AdminActionLogListView(StaffRequiredMixin, ListView):
-    model = AdminActionLog
-    template_name = 'app/manage/log_list.html'
-    context_object_name = 'logs'
-    paginate_by = 20
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['cart_count'] = get_cart_count(self.request)
-        context['search_query'] = self.request.GET.get('q', '').strip()
-        return context
-
-
-def policies_view(request):
-    return render(request, 'app/policies.html', {
-        'cart_count': get_cart_count(request)
-    })
-
 
 class ProductListView(StaffRequiredMixin, ListView):
     model = Product
