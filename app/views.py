@@ -43,13 +43,11 @@ def get_cart_count(request):
         return cart.total_items
     return 0
 
-
 def get_client_ip(request):
     forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
     if forwarded:
         return forwarded.split(',')[0].strip()
     return request.META.get('REMOTE_ADDR', '')
-
 
 def is_rate_limited(key, limit, window_seconds):
     attempts = cache.get(key, 0)
@@ -58,13 +56,11 @@ def is_rate_limited(key, limit, window_seconds):
     cache.set(key, attempts + 1, timeout=window_seconds)
     return False
 
-
 def model_snapshot(instance, fields):
     if not instance:
         return None
     raw = model_to_dict(instance, fields=fields)
     return json.loads(json.dumps(raw, cls=DjangoJSONEncoder))
-
 
 def log_admin_action(request, action, target_type, target_id='', description='', before_data=None, after_data=None):
     if request.user.is_authenticated and request.user.is_staff:
@@ -81,11 +77,15 @@ def log_admin_action(request, action, target_type, target_id='', description='',
 
 # ─── Home ────────────────────────────────────────────────────────────────────
 def home(request):
-    categories = Category.objects.all()[:8]
+    parent_categories = Category.objects.filter(
+        parent__isnull=True
+    ).prefetch_related('subcategories').order_by('name')
+    
     featured_products = Product.objects.filter(is_featured=True, is_active=True)[:8]
     new_arrivals = Product.objects.filter(is_active=True).order_by('-created_at')[:8]
+    
     context = {
-        'categories': categories,
+        'parent_categories': parent_categories, 
         'featured_products': featured_products,
         'new_arrivals': new_arrivals,
         'cart_count': get_cart_count(request),
@@ -1513,7 +1513,6 @@ class AdminActionLogListView(StaffRequiredMixin, ListView):
         context['action_choices'] = [('create', 'Tạo'), ('update', 'Cập nhật'), ('delete', 'Xóa')]
         context['cart_count'] = get_cart_count(self.request)
         return context
-
 
 def policies_view(request):
     return render(request, 'app/policies.html', {
