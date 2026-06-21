@@ -10,13 +10,47 @@
         <a href="{% url 'manage_log_list' %}" class="btn btn-outline-secondary"><i class="bi bi-clock-history"></i> Lịch sử thao tác</a>
     </div>
 
-    <div class="row row-cols-1 row-cols-md-5 g-3 mb-4">
+    <!-- KHỐI 1: CÁC THẺ THỐNG KÊ  -->
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 mb-4">
         <div class="col">
-            <div class="card h-100 shadow-sm">
+            <div class="card h-100 shadow-sm border-success border-opacity-50">
                 <div class="card-body">
                     <div class="text-muted mb-1">Doanh thu</div>
                     <h4 class="mb-0 text-success">{{ total_revenue|default:"0"|currency }} đ</h4>
                     <small class="text-success">Đã thu</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body flex-column d-flex justify-content-between">
+                    <div>
+                        <div class="text-muted mb-1">Đơn hàng</div>
+                        <h4 class="mb-0">{{ order_count }}</h4>
+                    </div>
+                    <small class="text-warning mt-2 d-block border-top pt-1">Chờ xử lý: {{ pending_orders }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm border-danger">
+                <div class="card-body flex-column d-flex justify-content-between">
+                    <div>
+                        <div class="text-muted mb-1">Yêu cầu trả hàng</div>
+                        <h4 class="mb-0">{{ pending_returns|default:"0" }}</h4>
+                    </div>
+                    <small class="text-danger mt-2 d-block border-top pt-1">Chờ xử lý: {{ pending_returns|default:"0" }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted mb-1">Đánh giá</div>
+                    <h4 class="mb-0">{{ total_reviews|default:"0" }}</h4>
                 </div>
             </div>
         </div>
@@ -47,27 +81,18 @@
                 </div>
             </div>
         </div>
-
-        <div class="col">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body flex-column d-flex justify-content-between">
-                    <div>
-                        <div class="text-muted mb-1">Đơn hàng</div>
-                        <h4 class="mb-0">{{ order_count }}</h4>
-                    </div>
-                    <small class="text-warning mt-2 d-block border-top pt-1">Chờ xử lý: {{ pending_orders }}</small>
-                </div>
-            </div>
-        </div>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-lg-3 d-grid"><a href="{% url 'manage_product_list' %}" class="btn btn-outline-primary"><i class="bi bi-box-seam"></i> Quản lý sản phẩm</a></div>
-        <div class="col-lg-3 d-grid"><a href="{% url 'manage_category_list' %}" class="btn btn-outline-success"><i class="bi bi-diagram-3"></i> Quản lý danh mục</a></div>
-        <div class="col-lg-3 d-grid"><a href="{% url 'manage_user_list' %}" class="btn btn-outline-dark"><i class="bi bi-people"></i> Quản lý người dùng</a></div>
-        <div class="col-lg-3 d-grid"><a href="{% url 'manage_order_list' %}" class="btn btn-outline-warning"><i class="bi bi-receipt"></i> Quản lý đơn hàng</a></div>
-    </div>
+    <!-- KHỐI 2: MENU ĐIỀU HƯỚNG QUẢN TRỊ -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'manage_product_list' %}" class="btn btn-outline-primary flex-fill"><i class="bi bi-box-seam"></i> Quản lý sản phẩm</a>
+        <a href="{% url 'manage_category_list' %}" class="btn btn-outline-success flex-fill"><i class="bi bi-diagram-3"></i> Quản lý danh mục</a>
+        <a href="{% url 'manage_user_list' %}" class="btn btn-outline-dark flex-fill"><i class="bi bi-people"></i> Quản lý người dùng</a>
+        <a href="{% url 'manage_order_list' %}" class="btn btn-outline-warning flex-fill"><i class="bi bi-receipt"></i> Quản lý đơn hàng</a>
+        <a href="{% url 'manage_review_list' %}" class="btn btn-outline-info flex-fill"><i class="bi bi-star"></i> Quản lý đánh giá</a>
+        <a href="{% url 'manage_return_list' %}" class="btn btn-outline-danger flex-fill"><i class="bi bi-arrow-return-left"></i> Yêu cầu trả hàng</a>    </div>
 
+    <!-- KHỐI 3: CHI TIẾT ĐƠN HÀNG VÀ THỐNG KÊ -->
     <div class="row g-4">
         <div class="col-lg-7">
             <div class="card shadow-sm">

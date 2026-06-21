@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils.text import slugify
+from django.utils import timezone
 
 
 class Category(models.Model):
@@ -230,17 +231,32 @@ class UserProfile(models.Model):
 
 
 class Review(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    rating = models.IntegerField(default=5)
-    comment = models.TextField()
+    rating = models.PositiveIntegerField(default=5)
+    comment = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    admin_reply = models.TextField(blank=True, null=True, help_text="Phản hồi từ Chủ cửa hàng")
+    replied_at = models.DateTimeField(blank=True, null=True)
+    
+    is_visible = models.BooleanField(default=True, help_text="Tắt nếu review chứa từ ngữ thô tục/spam")
+    hidden_reason = models.CharField(
+        max_length=255, blank=True, 
+        help_text="Ghi chú lý do ẩn để đảm bảo tính minh bạch (VD: Chứa từ ngữ thô tục)"
+    )
 
     class Meta:
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.user.username} - {self.product.name} - {self.rating} sao'
+        return f"{self.user.username} - {self.product.name} ({self.rating} sao)"
+
+    def save(self, *args, **kwargs):
+        # Tự động lưu thời gian phản hồi nếu admin nhập câu trả lời
+        if self.admin_reply and not self.replied_at:
+            self.replied_at = timezone.now()
+        super().save(*args, **kwargs)
 
 
 class AdminActionLog(models.Model):

@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from .models import UserProfile, Order, Product, Category
+from .models import UserProfile, Order, Product, Category, ReturnRequest, Review
 
 
 class LoginForm(AuthenticationForm):
@@ -303,4 +303,45 @@ class OrderAdminForm(forms.ModelForm):
         elif not is_paid and payment_status == 'paid':
             cleaned_data['is_paid'] = True
         return cleaned_data
+
+class AdminReviewForm(forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ['is_visible', 'hidden_reason', 'admin_reply']
+        widgets = {
+            'hidden_reason': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'BẮT BUỘC: Nhập lý do nếu bạn ẩn đánh giá này'}),
+            'admin_reply': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Nhập phản hồi của cửa hàng...'}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        is_visible = cleaned_data.get('is_visible')
+        hidden_reason = cleaned_data.get('hidden_reason')
+
+        if is_visible is False and not hidden_reason:
+            self.add_error(
+                'hidden_reason', 
+                'BẮT BUỘC: Bạn phải nhập lý do giải thích cho khách hàng khi quyết định ẩn đánh giá này!'
+            )
+
+        if is_visible is True and hidden_reason:
+            cleaned_data['hidden_reason'] = ''
+
+        return cleaned_data
+class AdminReturnRequestForm(forms.ModelForm):
+    is_approved = forms.ChoiceField(
+        choices=[('', '--- Chờ xử lý ---'), ('True', 'Đồng ý hoàn trả'), ('False', 'Từ chối')],
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    class Meta:
+        model = ReturnRequest
+        fields = ['is_approved']
+
+    def clean_is_approved(self):
+        val = self.cleaned_data.get('is_approved')
+        if val == 'True': return True
+        if val == 'False': return False
+        return None
 

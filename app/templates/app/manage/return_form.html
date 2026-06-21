@@ -1,0 +1,93 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0"><i class="bi bi-arrow-return-left text-danger"></i> {{ title }}</h3>
+        <a href="{% url 'manage_return_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-light fw-bold py-3">
+                    Chi tiết yêu cầu & Bằng chứng
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Mã đơn hàng:</div>
+                        <div class="col-sm-8 fw-bold">
+                            <a href="{% url 'manage_order_update' object.order.id %}">#{{ object.order.id }}</a>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Khách hàng:</div>
+                        <div class="col-sm-8">{{ object.order.user.username }} ({{ object.order.fullname }} - {{ object.order.phone }})</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Thời gian gửi YC:</div>
+                        <div class="col-sm-8">{{ object.created_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Phân loại lỗi:</div>
+                        <div class="col-sm-8"><span class="badge bg-warning text-dark fs-6">{{ object.get_reason_display }}</span></div>
+                    </div>
+                    
+                    <hr>
+                    <h6 class="fw-bold">Mô tả tình trạng:</h6>
+                    <div class="p-3 bg-light rounded border mb-4">
+                        {{ object.description|linebreaksbr }}
+                    </div>
+
+                    <h6 class="fw-bold">Hình ảnh/Video bằng chứng:</h6>
+                    {% if object.proof_image %}
+                        <div class="text-center bg-dark rounded p-2">
+                            <img src="{{ object.proof_image.url }}" alt="Bằng chứng trả hàng" class="img-fluid rounded" style="max-height: 400px;">
+                        </div>
+                        <div class="mt-2 text-end">
+                            <a href="{{ object.proof_image.url }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrows-fullscreen"></i> Xem ảnh gốc</a>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-secondary text-center">Khách hàng không cung cấp hình ảnh bằng chứng.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-danger h-100">
+                <div class="card-header bg-danger text-white fw-bold py-3">
+                    Quyết định xử lý
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> <strong>Lưu ý quan trọng:</strong> 
+                        Nếu bạn chọn "Đồng ý", hệ thống sẽ tự động đổi trạng thái đơn hàng sang <strong>Hoàn trả / Chờ hoàn tiền</strong>. Hành động này không thể hoàn tác tự động.
+                    </div>
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4 mt-4">
+                            <label class="form-label fw-bold fs-5">Kết quả kiểm duyệt:</label>
+                            {{ form.is_approved }}
+                        </div>
+
+                        <div class="d-grid mt-5">
+                            <button type="submit" class="btn btn-danger py-2 fw-bold fs-5">
+                                <i class="bi bi-check2-circle"></i> Chốt Quyết Định
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -246,16 +246,37 @@
 
         {% for review in reviews %}
         <div class="border-bottom pb-3 mb-3">
-          <div class="d-flex justify-content-between mb-2">
-            <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
-            <span class="text-muted" style="font-size: 0.85rem">{{ review.created_at|date:"d/m/Y H:i" }}</span>
-          </div>
-          <div class="mb-2">
-            {% for i in "12345" %}
-            <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill text-warning{% else %} text-muted{% endif %}"></i>
-            {% endfor %}
-          </div>
-          <p class="mb-0 text-secondary">{{ review.comment }}</p>
+          {% if review.is_visible %}
+              <div class="d-flex justify-content-between mb-2">
+                <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
+                <span class="text-muted" style="font-size: 0.85rem">{{ review.created_at|date:"d/m/Y H:i" }}</span>
+              </div>
+              <div class="mb-2">
+                {% for i in "12345" %}
+                <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill text-warning{% else %} text-muted{% endif %}"></i>
+                {% endfor %}
+              </div>
+              <p class="mb-2 text-secondary">{{ review.comment }}</p>
+
+              {% if review.admin_reply %}
+              <div class="mt-3 p-3 rounded" style="background-color: var(--surface); border-left: 4px solid var(--primary); margin-left: 1.5rem;">
+                  <div class="d-flex justify-content-between mb-2">
+                      <strong style="color: var(--primary)"><i class="bi bi-shop"></i> Phản hồi từ Cửa hàng</strong>
+                      <small class="text-muted">{{ review.replied_at|date:"d/m/Y H:i" }}</small>
+                  </div>
+                  <p class="mb-0 text-dark" style="font-size: 0.95rem;">{{ review.admin_reply|linebreaksbr }}</p>
+              </div>
+              {% endif %}
+
+          {% else %}
+              <div class="text-muted fst-italic py-2" style="font-size: 0.95rem;">
+                  <i class="bi bi-shield-exclamation text-danger me-1"></i> 
+                  Đánh giá này đã bị ẩn bởi Quản trị viên. 
+                  {% if review.hidden_reason %}
+                      (Lý do: {{ review.hidden_reason }})
+                  {% endif %}
+              </div>
+          {% endif %}
         </div>
         {% empty %}
         <p class="text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>

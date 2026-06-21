@@ -78,6 +78,14 @@ urlpatterns = [
     path('manage/orders/', views.AdminOrderListView.as_view(), name='manage_order_list'),
     path('manage/order/edit/<int:pk>/', views.AdminOrderUpdateView.as_view(), name='manage_order_update'),
 
+    # Review Management
+    path('manage/reviews/', views.AdminReviewListView.as_view(), name='manage_review_list'),
+    path('manage/reviews/<int:pk>/edit/', views.AdminReviewUpdateView.as_view(), name='manage_review_update'),
+
+    # Return request management
+    path('manage/returns/', views.AdminReturnListView.as_view(), name='manage_return_list'),
+    path('manage/returns/<int:pk>/edit/', views.AdminReturnUpdateView.as_view(), name='manage_return_update'),
+
     # Admin Action Logs
     path('manage/logs/', views.AdminActionLogListView.as_view(), name='manage_log_list'),
 

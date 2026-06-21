@@ -15,7 +15,7 @@ import random
 from .models import Category, Product, Cart, CartItem, Order, OrderItem, UserProfile, Review, AdminActionLog, ReturnRequest
 from .forms import (
     LoginForm, RegisterForm, ProfileForm, CheckoutForm, PasswordChangeForm, ProductForm,
-    CategoryForm, AdminUserForm, OrderAdminForm, AdminUserCreateForm
+    CategoryForm, AdminUserForm, OrderAdminForm, AdminUserCreateForm, AdminReviewForm, AdminReturnRequestForm
 )
 from .vnpay import VNPay
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
@@ -170,20 +170,19 @@ def product_detail(request, slug):
     # --- LOGIC KIỂM TRA QUYỀN ĐÁNH GIÁ ---
     can_review = False
     if request.user.is_authenticated:
-        # Kiểm tra xem user đã có đơn hàng nào 'đã giao' chứa sản phẩm này chưa
+        # Cho phép đánh giá nếu đơn hàng ở trạng thái 'Đã giao' hoặc 'Hoàn tất'
         has_purchased = OrderItem.objects.filter(
             order__user=request.user,
-            order__status='delivered',
+            order__status__in=['delivered', 'completed'], # Đã cập nhật dòng này
             product=product
         ).exists()
         
-        # Kiểm tra xem user đã đánh giá sản phẩm này chưa để tránh spam nhiều lần
+        # Kiểm tra xem user đã đánh giá sản phẩm này chưa
         has_reviewed = Review.objects.filter(
             user=request.user, 
             product=product
         ).exists()
         
-        # Chỉ được đánh giá nếu đã mua và chưa từng đánh giá
         can_review = has_purchased and not has_reviewed
 
     # --- XỬ LÝ POST REVIEW ---
@@ -1291,6 +1290,8 @@ class AdminDashboardView(StaffRequiredMixin, ListView):
         context['recent_logs'] = AdminActionLog.objects.select_related('admin_user')[:10]
         revenue_data = Order.objects.filter(payment_status='paid').aggregate(total=Sum('total_price'))        
         context['total_revenue'] = revenue_data['total'] or 0
+        context['total_reviews'] = Review.objects.count()
+        context['pending_returns'] = ReturnRequest.objects.filter(is_approved__isnull=True).count()
         return context
 
 class CategoryListView(StaffRequiredMixin, ListView):
@@ -1625,6 +1626,80 @@ class AdminActionLogListView(StaffRequiredMixin, ListView):
         context['cart_count'] = get_cart_count(self.request)
         return context
 
+class AdminReviewListView(StaffRequiredMixin, ListView):
+    model = Review
+    template_name = 'app/manage/review_list.html'
+    context_object_name = 'reviews'
+    paginate_by = 10
+
+    def get_queryset(self):
+        return Review.objects.select_related('user', 'product').all().order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+class AdminReviewUpdateView(StaffRequiredMixin, UpdateView):
+    model = Review
+    form_class = AdminReviewForm
+    template_name = 'app/manage/review_form.html'
+    success_url = reverse_lazy('manage_review_list')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Cập nhật đánh giá thành công!")
+        # Bạn có thể gọi hàm log_admin_action ở đây giống như làm với Product/Order
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = "Kiểm duyệt & Phản hồi Đánh giá"
+        return context
+
+# --- QUẢN LÝ TRẢ HÀNG (RETURN REQUESTS) ---
+class AdminReturnListView(StaffRequiredMixin, ListView):
+    model = ReturnRequest
+    template_name = 'app/manage/return_list.html'
+    context_object_name = 'returns'
+    paginate_by = 10
+
+    def get_queryset(self):
+        return ReturnRequest.objects.select_related('order__user').all().order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        return context
+
+class AdminReturnUpdateView(StaffRequiredMixin, UpdateView):
+    model = ReturnRequest
+    form_class = AdminReturnRequestForm
+    template_name = 'app/manage/return_form.html'
+    success_url = reverse_lazy('manage_return_list')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        
+        # LOGIC QUAN TRỌNG: Nếu Admin đồng ý trả hàng, cập nhật Order thành 'returned'
+        if self.object.is_approved is True:
+            order = self.object.order
+            order.status = 'returned'
+            if order.is_paid:
+                order.payment_status = 'refunding' # Chuyển sang chờ hoàn tiền
+            order.save()
+            messages.success(self.request, "Đã duyệt yêu cầu trả hàng. Đơn hàng đã chuyển sang trạng thái Hoàn trả/Chờ hoàn tiền.")
+        elif self.object.is_approved is False:
+            messages.warning(self.request, "Đã TỪ CHỐI yêu cầu trả hàng.")
+            
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = f"Xử lý Trả hàng - Đơn #{self.object.order.id}"
+        return context
+        
 def policies_view(request):
     return render(request, 'app/policies.html', {
         'cart_count': get_cart_count(request)
