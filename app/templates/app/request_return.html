@@ -1,0 +1,59 @@
+{% extends 'app/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6"> <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h4 class="mb-0 text-center fw-bold">
+                        <i class="bi bi-arrow-return-left text-danger"></i> 
+                        Yêu Cầu Trả Hàng - Đơn #{{ order.id }}
+                    </h4>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <p class="text-muted text-center mb-4">Vui lòng cung cấp thông tin chi tiết để chúng tôi có thể hỗ trợ bạn tốt nhất.</p>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Lý do trả hàng <span class="text-danger">*</span></label>
+                            <select name="reason" class="form-select form-select-lg fs-6" required>
+                                <option value="">-- Chọn lý do --</option>
+                                {% for value, label in reasons %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Mô tả chi tiết <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="4" required placeholder="Vui lòng mô tả rõ tình trạng sản phẩm bạn nhận được... (VD: Hàng bị vỡ góc, thiếu cáp sạc...)"></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Hình ảnh/Video bằng chứng</label>
+                            <input type="file" name="proof_image" class="form-control" accept="image/*,video/*">
+                            <div class="form-text mt-2 text-muted">
+                                <i class="bi bi-info-circle"></i> Cung cấp hình ảnh hoặc video bóc hàng để được đối soát nhanh nhất.
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between gap-3">
+                            <a href="{% url 'order_history_detail' order.id %}" class="btn btn-light border flex-grow-1 py-2 fw-semibold">
+                                Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-danger flex-grow-1 py-2 fw-semibold">
+                                <i class="bi bi-send me-1"></i> Gửi yêu cầu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

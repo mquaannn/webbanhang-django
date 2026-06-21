@@ -21,6 +21,9 @@ urlpatterns = [
     path('checkout/', views.checkout, name='checkout'),
     path('order-success/<int:order_id>/', views.order_success, name='order_success'),
     path('payment/failed/<int:order_id>/', views.payment_failed, name='payment_failed'),
+    path('order/<int:order_id>/confirm-receipt/', views.user_confirm_receipt, name='user_confirm_receipt'),
+    path('order/<int:order_id>/report-not-received/', views.user_report_not_received, name='user_report_not_received'),
+    path('order/<int:order_id>/request-return/', views.user_request_return, name='user_request_return'),
 
     # Payment Gateways
     path('payment/vnpay-return/', views.vnpay_return, name='vnpay_return'),

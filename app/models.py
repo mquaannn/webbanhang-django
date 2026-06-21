@@ -139,7 +139,11 @@ class Order(models.Model):
         ('pending', 'Chờ xử lý'),
         ('confirmed', 'Đã xác nhận'),
         ('shipping', 'Đang giao hàng'),
-        ('delivered', 'Đã giao hàng'),
+        ('delivered', 'Đã giao (Chờ khách xác nhận)'), 
+        ('completed', 'Hoàn tất (Khách đã nhận)'),    
+        ('return_requested', 'Yêu cầu trả hàng'),
+        ('not_received', 'Báo không nhận được hàng'),      
+        ('returned', 'Đã trả hàng/Hoàn tiền'),         
         ('cancelled', 'Đã hủy'),
     ]
     PAYMENT_CHOICES = [
@@ -255,3 +259,21 @@ class AdminActionLog(models.Model):
     def __str__(self):
         return f"{self.admin_user} - {self.action} {self.target_type}#{self.target_id}"
 
+class ReturnRequest(models.Model):
+    REASON_CHOICES = [
+        ('damaged', 'Hàng bị hỏng/vỡ'),
+        ('wrong_item', 'Giao sai sản phẩm'),
+        ('missing_parts', 'Thiếu phụ kiện/sản phẩm'),
+        ('not_as_described', 'Không giống mô tả'),
+        ('other', 'Lý do khác'),
+    ]
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name='return_request')
+    reason = models.CharField(max_length=50, choices=REASON_CHOICES)
+    description = models.TextField(help_text="Chi tiết vấn đề khách hàng gặp phải")
+    proof_image = models.ImageField(upload_to='returns/proofs/', blank=True, null=True)
+    is_approved = models.BooleanField(null=True, blank=True, help_text="Null: Chờ duyệt, True: Đồng ý, False: Từ chối")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Yêu cầu hoàn trả - Đơn #{self.order.id}"

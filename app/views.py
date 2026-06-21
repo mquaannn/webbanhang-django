@@ -12,7 +12,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 import json
 import uuid
 import random
-from .models import Category, Product, Cart, CartItem, Order, OrderItem, UserProfile, Review, AdminActionLog
+from .models import Category, Product, Cart, CartItem, Order, OrderItem, UserProfile, Review, AdminActionLog, ReturnRequest
 from .forms import (
     LoginForm, RegisterForm, ProfileForm, CheckoutForm, PasswordChangeForm, ProductForm,
     CategoryForm, AdminUserForm, OrderAdminForm, AdminUserCreateForm
@@ -34,6 +34,8 @@ from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_str
 from django.db import transaction
 from .paypal import PayPalAPI
+from django.utils import timezone
+from datetime import timedelta
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -737,6 +739,115 @@ def payment_failed(request, order_id):
     """Show payment failure page with option to retry or return to cart."""
     order = get_object_or_404(Order, id=order_id, user=request.user)
     return render(request, 'app/payment_failed.html', {'order': order, 'cart_count': get_cart_count(request)})
+
+@login_required
+def user_confirm_receipt(request, order_id):
+    """Khách hàng xác nhận đã nhận đủ hàng và hài lòng"""
+    try:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(id=order_id, user=request.user)
+
+            # Chỉ cho phép xác nhận khi đơn đang ở trạng thái 'đã giao'
+            if order.status != 'delivered':
+                messages.error(request, 'Bạn chỉ có thể xác nhận khi đơn hàng đã được giao.')
+                return redirect('order_history_detail', order_id=order.id)
+
+            order.status = 'completed'
+            
+            # Nếu thanh toán COD, chuyển trạng thái tiền thành Đã thanh toán
+            if order.payment_method == 'cod' and order.payment_status == 'pending':
+                order.payment_status = 'paid'
+                order.is_paid = True
+                
+            order.note = f"{order.note}\n[{timezone.now().strftime('%Y-%m-%d %H:%M')}] Khách hàng đã xác nhận nhận đủ hàng."
+            order.save()
+
+            messages.success(request, 'Cảm ơn bạn đã xác nhận. Đơn hàng đã hoàn tất!')
+
+    except Order.DoesNotExist:
+        messages.error(request, 'Không tìm thấy đơn hàng.')
+    except Exception as e:
+        messages.error(request, 'Đã xảy ra lỗi, vui lòng thử lại.')
+
+    return redirect('order_history_detail', order_id=order_id)
+
+@login_required
+def user_request_return(request, order_id):
+    """Khách hàng yêu cầu trả hàng/hoàn tiền"""
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    if order.status != 'delivered':
+        messages.error(request, 'Bạn chỉ có thể yêu cầu trả hàng đối với đơn đã giao.')
+        return redirect('order_history_detail', order_id=order.id)
+
+    if request.method == 'POST':
+        reason = request.POST.get('reason')
+        description = request.POST.get('description', '').strip()
+        proof_image = request.FILES.get('proof_image')
+
+        try:
+            with transaction.atomic():
+                locked_order = Order.objects.select_for_update().get(id=order.id)
+                
+                # Double check
+                if locked_order.status != 'delivered':
+                    raise ValueError('Trạng thái đơn hàng không hợp lệ.')
+                
+                # Cập nhật trạng thái đơn hàng
+                locked_order.status = 'return_requested'
+                
+                if locked_order.is_paid:
+                    locked_order.payment_status = 'refunding'
+                    
+                locked_order.save()
+
+                # Tạo phiếu yêu cầu hoàn trả
+                ReturnRequest.objects.create(
+                    order=locked_order,
+                    reason=reason,
+                    description=description,
+                    proof_image=proof_image
+                )
+
+                messages.success(request, 'Đã gửi yêu cầu trả hàng/hoàn tiền. Hệ thống sẽ phản hồi trong 24h.')
+                return redirect('order_history_detail', order_id=order.id)
+
+        except ValueError as ve:
+            messages.error(request, str(ve))
+        except Exception as e:
+            messages.error(request, 'Đã xảy ra lỗi hệ thống khi tạo yêu cầu.')
+
+    return render(request, 'app/request_return.html', {'order': order, 'reasons': ReturnRequest.REASON_CHOICES})
+
+@login_required
+def user_report_not_received(request, order_id):
+    """Khách hàng báo cáo chưa nhận được hàng dù hệ thống báo đã giao"""
+    try:
+        with transaction.atomic():
+            locked_order = Order.objects.select_for_update().get(id=order_id, user=request.user)
+
+            # Chỉ được báo cáo khi đơn đang ở trạng thái 'delivered'
+            if locked_order.status != 'delivered':
+                messages.error(request, 'Đơn hàng chưa được đánh dấu là đã giao, hoặc trạng thái không hợp lệ.')
+                return redirect('order_history_detail', order_id=locked_order.id)
+
+            # Cập nhật trạng thái sang không nhận được hàng
+            locked_order.status = 'not_received'
+            
+            # Ghi chú lại thời gian khách báo cáo để Admin có căn cứ làm việc với shipper
+            note_line = f"\n[{timezone.now().strftime('%Y-%m-%d %H:%M')}] Khách hàng báo cáo KHÔNG nhận được hàng."
+            locked_order.note = locked_order.note + note_line if locked_order.note else note_line
+            
+            locked_order.save()
+
+            messages.success(request, 'Đã ghi nhận yêu cầu. Cửa hàng sẽ liên hệ với đơn vị vận chuyển để kiểm tra và phản hồi cho bạn sớm nhất.')
+
+    except Order.DoesNotExist:
+        messages.error(request, 'Không tìm thấy đơn hàng.')
+    except Exception as e:
+        messages.error(request, 'Đã xảy ra lỗi hệ thống, vui lòng thử lại sau.')
+
+    return redirect('order_history_detail', order_id=order_id)
 
 # ─── Authentication ───────────────────────────────────────────────────────────
 def login_view(request):
