@@ -32,6 +32,8 @@ urlpatterns = [
     path('payment/paypal-return/', views.paypal_return, name='paypal_return'),
     path('payment/paypal-cancel/', views.paypal_cancel, name='paypal_cancel'),
 
+    path('payment/retry/<int:order_id>/', views.retry_payment, name='retry_payment'),
+
     # Authentication
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),

@@ -14,14 +14,24 @@
     </a>
   </div>
 
-  <!-- BẮT ĐẦU: KHỐI HÀNH ĐỘNG CHO ĐƠN HÀNG ĐÃ GIAO -->
+  {% if order.payment_status == 'pending' and order.status != 'cancelled' %}
+      {% if order.payment_method == 'vnpay' or order.payment_method == 'paypal' %}
+      <div class="alert alert-warning shadow-sm mb-4">
+        <h5 class="alert-heading"><i class="bi bi-exclamation-circle"></i> Đơn hàng chưa được thanh toán!</h5>
+        <p>Có vẻ như giao dịch trực tuyến của bạn bị gián đoạn. Đơn hàng và giỏ hàng của bạn đã được lưu lại.</p>
+        <hr>
+        <a href="{% url 'retry_payment' order.id %}" class="btn btn-primary">
+            <i class="bi bi-credit-card"></i> Tiếp tục thanh toán ngay
+        </a>
+      </div>
+      {% endif %}
+  {% endif %}
   {% if order.status == 'delivered' %}
   <div class="alert alert-info shadow-sm mb-4">
     <h5 class="alert-heading"><i class="bi bi-box-seam"></i> Đơn hàng đã được giao!</h5>
     <p>Hệ thống ghi nhận đơn hàng đã được giao thành công. Vui lòng xác nhận nếu bạn đã nhận đủ hàng, hoặc báo cáo sự cố trong vòng 3 ngày.</p>
     <hr>
     <div class="d-flex flex-wrap gap-2 mt-3">
-        <!-- Nút Đã nhận hàng -->
         <form method="POST" action="{% url 'user_confirm_receipt' order.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-success" onclick="return confirm('Bạn xác nhận đã nhận đủ hàng và sản phẩm không có vấn đề gì chứ?')">
@@ -29,12 +39,10 @@
             </button>
         </form>
 
-        <!-- Nút Yêu cầu trả hàng -->
         <a href="{% url 'user_request_return' order.id %}" class="btn btn-danger">
             <i class="bi bi-arrow-return-left"></i> Yêu cầu trả hàng / Hoàn tiền
         </a>
 
-        <!-- Nút Chưa nhận được hàng -->
         <form method="POST" action="{% url 'user_report_not_received' order.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-warning" onclick="return confirm('Hệ thống ghi nhận đã giao nhưng bạn chưa nhận được? Chúng tôi sẽ đối soát với Shipper.')">
@@ -44,8 +52,6 @@
     </div>
   </div>
   {% endif %}
-  <!-- KẾT THÚC: KHỐI HÀNH ĐỘNG -->
-
   <div class="row g-4">
     <div class="col-lg-8">
       <div class="card shadow-sm">
@@ -103,7 +109,6 @@
             <strong>Tổng tiền: <span class="text-danger">{{ order.total_price|currency }} đ</span></strong>
           </p>
 
-          <!-- Nút hủy đơn (chỉ hiện khi pending/confirmed) -->
           {% if order.status == 'pending' or order.status == 'confirmed' %}
           <form
             action="{% url 'user_cancel_order' order.id %}"

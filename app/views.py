@@ -514,6 +514,63 @@ def user_cancel_order(request, order_id):
         
     return redirect('order_history_detail', order_id=order.id)
 
+@login_required
+def retry_payment(request, order_id):
+    """Xử lý tính năng Thanh toán lại cho các đơn hàng chưa thanh toán xong (Drop-off)"""
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    # 1. Ràng buộc bảo mật & logic
+    if order.status == 'cancelled':
+        messages.error(request, 'Đơn hàng này đã bị hủy, không thể tiếp tục thanh toán.')
+        return redirect('order_history_detail', order_id=order.id)
+
+    if order.is_paid or order.payment_status != 'pending':
+        messages.info(request, 'Đơn hàng này đã được thanh toán hoặc không ở trạng thái chờ thanh toán.')
+        return redirect('order_history_detail', order_id=order.id)
+
+    # 2. Định tuyến lại cổng thanh toán
+    if order.payment_method == 'vnpay':
+        vnpay_config = {
+            'VNPAY_TMN_CODE': settings.VNPAY_TMN_CODE,
+            'VNPAY_HASH_SECRET_KEY': settings.VNPAY_HASH_SECRET_KEY,
+            'VNPAY_PAYMENT_URL': settings.VNPAY_PAYMENT_URL,
+            'VNPAY_RETURN_URL': settings.VNPAY_RETURN_URL,
+        }
+        gateway = VNPay(vnpay_config)
+        ip = get_client_ip(request)
+
+        # Tạo lại URL thanh toán VNPay với mã đơn hàng cũ
+        pay_url = gateway.get_payment_url(
+            order_id=order.id,
+            amount=int(order.total_price),
+            order_desc=f'Thanh toan don hang #{order.id}',
+            ip_addr=ip,
+        )
+        return redirect(pay_url)
+
+    elif order.payment_method == 'paypal':
+        paypal_api = PayPalAPI(settings.PAYPAL_CLIENT_ID, settings.PAYPAL_SECRET, settings.PAYPAL_MODE)
+        amount_usd = round(float(order.total_price) / 25400, 2)
+
+        return_url = request.build_absolute_uri(reverse('paypal_return')) + f"?order_id={order.id}"
+        cancel_url = request.build_absolute_uri(reverse('paypal_cancel')) + f"?order_id={order.id}"
+
+        try:
+            # Tạo lại session thanh toán PayPal
+            paypal_response = paypal_api.create_order(order.id, amount_usd, return_url, cancel_url)
+            
+            for link in paypal_response.get('links', []):
+                if link['rel'] == 'approve':
+                    return redirect(link['href'])
+                    
+        except Exception as e:
+            messages.error(request, 'Không thể kết nối tới PayPal lúc này. Vui lòng thử lại sau.')
+            return redirect('order_history_detail', order_id=order.id)
+
+    else:
+        messages.error(request, 'Phương thức thanh toán này không hỗ trợ thanh toán lại online.')
+        return redirect('order_history_detail', order_id=order.id)
+        
 # ─── VNPay Return ─────────────────────────────────────────────────────────────
 def vnpay_return(request):
     """Handle VNPay redirect after payment (both success and failure)."""
@@ -1679,20 +1736,55 @@ class AdminReturnUpdateView(StaffRequiredMixin, UpdateView):
     success_url = reverse_lazy('manage_return_list')
 
     def form_valid(self, form):
-        response = super().form_valid(form)
-        
-        # LOGIC QUAN TRỌNG: Nếu Admin đồng ý trả hàng, cập nhật Order thành 'returned'
-        if self.object.is_approved is True:
-            order = self.object.order
-            order.status = 'returned'
-            if order.is_paid:
-                order.payment_status = 'refunding' # Chuyển sang chờ hoàn tiền
-            order.save()
-            messages.success(self.request, "Đã duyệt yêu cầu trả hàng. Đơn hàng đã chuyển sang trạng thái Hoàn trả/Chờ hoàn tiền.")
-        elif self.object.is_approved is False:
-            messages.warning(self.request, "Đã TỪ CHỐI yêu cầu trả hàng.")
+        # Sử dụng transaction và select_for_update để khóa Order, tránh lỗi Race Condition
+        with transaction.atomic():
+            # Lưu trạng thái của form ReturnRequest trước
+            response = super().form_valid(form)
             
+            # Lấy Order và khóa dòng dữ liệu lại
+            order = Order.objects.select_for_update().get(id=self.object.order.id)
+            
+            # --- TRƯỜNG HỢP 1: ADMIN ĐỒNG Ý TRẢ HÀNG & HOÀN TIỀN ---
+            if self.object.is_approved is True:
+                # 1. Cập nhật trạng thái vòng đời
+                order.status = 'returned'
+                
+                # 2. Xử lý Dòng Tiền (Cập nhật Payment Status)
+                if order.is_paid or order.payment_status in ['paid', 'refunding']:
+                    order.payment_status = 'refunded' # Đóng luồng: Đã hoàn tiền
+                    order.is_paid = False             # Đánh dấu hệ thống không còn giữ tiền của đơn này nữa
+                
+                # 3. Xử lý Dòng Hàng (Rollback Kho) - Rất quan trọng
+                # Hàng trả về phải được cộng lại vào kho vật lý (stock)
+                for item in order.items.all():
+                    if item.product:
+                        item.product.stock += item.quantity
+                        item.product.save()
+
+                order.note = f"{order.note}\n[{timezone.now().strftime('%Y-%m-%d %H:%M')}] [Hệ thống] Đã DUYỆT trả hàng. Hệ thống đã cập nhật trạng thái Hoàn tiền và Nhập lại kho."
+                order.save()
+                messages.success(self.request, "Đã duyệt trả hàng thành công! Đã hoàn tiền và cộng lại tồn kho.")
+            
+            # --- TRƯỜNG HỢP 2: ADMIN TỪ CHỐI TRẢ HÀNG ---
+            elif self.object.is_approved is False:
+                # 1. Trả lại trạng thái Đã giao
+                order.status = 'delivered'
+                
+                # 2. Khôi phục lại trạng thái tiền (Vì khách vẫn giữ hàng)
+                order.payment_status = 'paid'
+                order.is_paid = True 
+                
+                order.note = f"{order.note}\n[{timezone.now().strftime('%Y-%m-%d %H:%M')}] [Hệ thống] Đã TỪ CHỐI yêu cầu trả hàng. Đơn hàng quay về trạng thái Đã giao."
+                order.save()
+                messages.warning(self.request, "Đã TỪ CHỐI yêu cầu trả hàng. Trạng thái đơn hàng và thanh toán đã được khôi phục.")
+                
         return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cart_count'] = get_cart_count(self.request)
+        context['title'] = f"Xử lý Trả hàng - Đơn #{self.object.order.id}"
+        return context
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
