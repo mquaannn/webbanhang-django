@@ -31,8 +31,7 @@
             <div class="mb-4">
                 <label class="form-label d-flex justify-content-between" for="id_password">
                     <span><i class="bi bi-lock me-1"></i>Mật khẩu</span>
-                    <a href="#" class="text-decoration-none" style="color:var(--primary);font-size:0.82rem;font-weight:500;">Quên mật khẩu?</a>
-                </label>
+<a href="{% url 'password_reset' %}" class="text-decoration-none" style="color:var(--primary);font-size:0.82rem;font-weight:500;">Quên mật khẩu?</a>                </label>
                 {{ form.password }}
                 {% if form.password.errors %}
                 <div class="mt-1" style="font-size:0.82rem;color:var(--danger);">

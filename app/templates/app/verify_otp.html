@@ -1,0 +1,41 @@
+{% extends 'app/base.html' %} {% block content %}
+<div class="auth-wrapper mt-5">
+  <div
+    class="auth-card mx-auto"
+    style="
+      max-width: 400px;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    "
+  >
+    <h3 class="text-center">Xác thực số điện thoại</h3>
+    <p class="text-center text-muted">
+      Vui lòng nhập mã OTP gồm 6 chữ số đã được gửi đến số
+      <strong>{{ phone }}</strong>.
+    </p>
+
+    {% if messages %} {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %} {% endif %}
+
+    <form method="POST" action="{% url 'verify_otp' %}">
+      {% csrf_token %}
+      <div class="mb-3 text-center">
+        <input
+          type="text"
+          name="otp"
+          class="form-control form-control-lg text-center"
+          placeholder="--- ---"
+          maxlength="6"
+          required
+          style="letter-spacing: 5px; font-size: 1.5rem"
+        />
+      </div>
+      <button type="submit" class="btn btn-primary w-100 btn-lg">
+        Xác nhận
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

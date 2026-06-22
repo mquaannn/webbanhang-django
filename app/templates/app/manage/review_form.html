@@ -1,0 +1,90 @@
+{% extends 'app/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0"><i class="bi bi-star-half text-warning"></i> {{ title }}</h3>
+        <a href="{% url 'manage_review_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-light fw-bold py-3">
+                    Nội dung đánh giá
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Khách hàng:</strong> {{ object.user.username }}</p>
+                    <p class="mb-2"><strong>Sản phẩm:</strong> <a href="{% url 'product_detail' object.product.slug %}" target="_blank">{{ object.product.name }}</a></p>
+                    <p class="mb-2"><strong>Thời gian:</strong> {{ object.created_at|date:"d/m/Y H:i" }}</p>
+                    <hr>
+                    <div class="mb-2">
+                        <strong>Mức độ hài lòng:</strong> 
+                        <span class="text-warning fs-5">
+                            {% for i in "12345"|make_list %}
+                                <i class="bi bi-star{% if forloop.counter <= object.rating %}-fill{% endif %}"></i>
+                            {% endfor %}
+                        </span>
+                        ({{ object.rating }} sao)
+                    </div>
+                    <div class="p-3 bg-light rounded border">
+                        "{{ object.comment|default:'(Khách hàng không để lại bình luận)' }}"
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-primary">
+                <div class="card-header bg-primary text-white fw-bold py-3">
+                    Xử lý & Phản hồi
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                Vui lòng kiểm tra lại các trường thông tin bên dưới.
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Trạng thái hiển thị</label>
+                            <div class="form-check form-switch fs-5">
+                                {{ form.is_visible }}
+                                <label class="form-check-label ms-2 fs-6 text-muted" for="{{ form.is_visible.id_for_label }}">
+                                    Bật để công khai đánh giá này trên trang sản phẩm
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Lý do ẩn (Nếu có)</label>
+                            {{ form.hidden_reason }}
+                            <small class="form-text text-muted">Chỉ cần nhập nếu bạn quyết định ẩn đánh giá (VD: Chứa từ ngữ thô tục).</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Phản hồi của Cửa hàng</label>
+                            {{ form.admin_reply }}
+                            <small class="form-text text-muted">Câu trả lời này sẽ hiển thị công khai ngay bên dưới bình luận của khách hàng.</small>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary py-2 fw-bold">
+                                <i class="bi bi-save"></i> Lưu Thay Đổi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

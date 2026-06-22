@@ -78,34 +78,58 @@
 </section>
 
 <!-- ===== CATEGORIES ===== -->
-<section class="section-py" style="background: var(--surface);">
+<section class="section-py" style="background: #f8fafc; padding-top: 4rem; padding-bottom: 4rem;">
     <div class="container">
-        <div class="section-header">
-            <h2 class="section-title">Danh Mục <span>Sản Phẩm</span></h2>
+        <div class="text-center mb-5">
+            <h2 class="fw-bold text-dark mb-2" style="letter-spacing: -0.5px;">Danh Mục <span class="text-primary">Sản Phẩm</span></h2>
+            <p class="text-muted">Lựa chọn thương hiệu và dòng sản phẩm bạn yêu thích</p>
         </div>
-        <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-4 justify-content-center">
-            {% for cat in categories %}
-            <div class="col">
-                <div class="cat-item">
-                    <a href="{% url 'product_list' %}?category={{ cat.slug }}">
-                        <div class="cat-icon">
-                            {% if cat.icon %}
-                            <i class="{{ cat.icon }}"></i>
-                            {% else %}
-                            <i class="bi bi-box"></i>
-                            {% endif %}
+
+        {% for parent in parent_categories %}
+        <div class="category-group mb-5">
+            <div class="d-flex align-items-center mb-4 border-bottom pb-2">
+                {% if parent.icon %}
+                    <i class="{{ parent.icon }} fs-3 text-primary me-3"></i>
+                {% endif %}
+                <h4 class="fw-bold mb-0 text-dark">{{ parent.name }}</h4>
+            </div>
+            
+            <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-3">
+                {% for child in parent.subcategories.all %}
+                <div class="col">
+                    <a href="{% url 'product_list' %}?category={{ child.slug }}" class="text-decoration-none">
+                        <div class="cat-item-card text-center p-4 rounded bg-white h-100 shadow-sm d-flex flex-column align-items-center justify-content-center">
+                            
+                            <div class="cat-image-box mb-3 d-flex align-items-center justify-content-center" 
+                                 style="width: 70px; height: 70px; border-radius: 50%; background: #f1f5f9;">
+                                {% if child.image %}
+                                    <img src="{{ child.image.url }}" alt="{{ child.name }}" style="max-width: 60%; max-height: 60%; object-fit: contain;">
+                                {% elif child.icon %}
+                                    <i class="{{ child.icon }} text-primary" style="font-size: 1.8rem;"></i>
+                                {% else %}
+                                    <i class="bi bi-box text-secondary" style="font-size: 1.8rem;"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <span class="fw-medium text-dark text-truncate w-100 px-2" style="font-size: 0.95rem;">
+                                {{ child.name }}
+                            </span>
                         </div>
-                        <div class="cat-name">{{ cat.name }}</div>
                     </a>
                 </div>
+                {% empty %}
+                <div class="col-12 text-muted fst-italic ps-3">
+                    <small>Đang cập nhật sản phẩm cho chuyên mục này...</small>
+                </div>
+                {% endfor %}
             </div>
-            {% empty %}
-            <div class="col-12 text-center" style="color:var(--text-muted);padding:2rem 0;">
-                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                Đang cập nhật danh mục...
-            </div>
-            {% endfor %}
         </div>
+        {% empty %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+            Hệ thống đang cập nhật danh mục sản phẩm...
+        </div>
+        {% endfor %}
     </div>
 </section>
 

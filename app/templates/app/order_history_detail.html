@@ -1,58 +1,130 @@
-{% extends 'app/base.html' %}
-{% load custom_filters %}
+{% extends 'app/base.html' %} 
+{% load custom_filters %} 
 
-{% block title %}Chi tiết đơn hàng #{{ order.id }}{% endblock %}
+{% block title %}Chi tiết đơn hàng #{{ order.id }}{% endblock %} 
 
 {% block content %}
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="mb-0"><i class="bi bi-receipt"></i> Chi tiết đơn hàng #{{ order.id }}</h3>
-        <a href="{% url 'profile' %}?tab=orders" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Quay lại lịch sử đơn
-        </a>
-    </div>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0">
+      <i class="bi bi-receipt"></i> Chi tiết đơn hàng #{{ order.id }}
+    </h3>
+    <a href="{% url 'profile' %}?tab=orders" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Quay lại lịch sử đơn
+    </a>
+  </div>
 
-    <div class="row g-4">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header">Sản phẩm trong đơn</div>
-                <div class="list-group list-group-flush">
-                    {% for item in order.items.all %}
-                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">{{ item.product_name }}</div>
-                            <small class="text-muted">Số lượng: x{{ item.quantity }}</small>
-                        </div>
-                        <div class="text-end">
-                            <div>{{ item.product_price|currency }} đ</div>
-                            <small class="text-muted">Tạm tính: {{ item.subtotal|currency }} đ</small>
-                        </div>
-                    </div>
-                    {% empty %}
-                    <div class="list-group-item text-center">Không có sản phẩm.</div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="card shadow-sm">
-                <div class="card-header">Thông tin đơn hàng</div>
-                <div class="card-body">
-                    <p class="mb-2"><strong>Trạng thái:</strong> <span class="badge bg-{{ order.get_status_display_class }}">{{ order.get_status_display }}</span></p>
-                    <p class="mb-2"><strong>Thanh toán:</strong> {{ order.get_payment_method_display }}</p>
-                    <p class="mb-2"><strong>Tình trạng TT:</strong> {{ order.get_payment_status_display }}</p>
-                    <p class="mb-2"><strong>Ngày tạo:</strong> {{ order.created_at|date:"d/m/Y H:i" }}</p>
-                    <p class="mb-2"><strong>Người nhận:</strong> {{ order.fullname }}</p>
-                    <p class="mb-2"><strong>SĐT:</strong> {{ order.phone }}</p>
-                    <p class="mb-2"><strong>Địa chỉ:</strong> {{ order.address }}, {{ order.city }}</p>
-                    {% if order.note %}
-                    <p class="mb-2"><strong>Ghi chú:</strong> {{ order.note }}</p>
-                    {% endif %}
-                    <hr>
-                    <p class="mb-0 fs-5"><strong>Tổng tiền: <span class="text-danger">{{ order.total_price|currency }} đ</span></strong></p>
-                </div>
-            </div>
-        </div>
+  {% if order.payment_status == 'pending' and order.status != 'cancelled' %}
+      {% if order.payment_method == 'vnpay' or order.payment_method == 'paypal' %}
+      <div class="alert alert-warning shadow-sm mb-4">
+        <h5 class="alert-heading"><i class="bi bi-exclamation-circle"></i> Đơn hàng chưa được thanh toán!</h5>
+        <p>Có vẻ như giao dịch trực tuyến của bạn bị gián đoạn. Đơn hàng và giỏ hàng của bạn đã được lưu lại.</p>
+        <hr>
+        <a href="{% url 'retry_payment' order.id %}" class="btn btn-primary">
+            <i class="bi bi-credit-card"></i> Tiếp tục thanh toán ngay
+        </a>
+      </div>
+      {% endif %}
+  {% endif %}
+  {% if order.status == 'delivered' %}
+  <div class="alert alert-info shadow-sm mb-4">
+    <h5 class="alert-heading"><i class="bi bi-box-seam"></i> Đơn hàng đã được giao!</h5>
+    <p>Hệ thống ghi nhận đơn hàng đã được giao thành công. Vui lòng xác nhận nếu bạn đã nhận đủ hàng, hoặc báo cáo sự cố trong vòng 3 ngày.</p>
+    <hr>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <form method="POST" action="{% url 'user_confirm_receipt' order.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success" onclick="return confirm('Bạn xác nhận đã nhận đủ hàng và sản phẩm không có vấn đề gì chứ?')">
+                <i class="bi bi-check-circle"></i> Đã nhận được hàng
+            </button>
+        </form>
+
+        <a href="{% url 'user_request_return' order.id %}" class="btn btn-danger">
+            <i class="bi bi-arrow-return-left"></i> Yêu cầu trả hàng / Hoàn tiền
+        </a>
+
+        <form method="POST" action="{% url 'user_report_not_received' order.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-warning" onclick="return confirm('Hệ thống ghi nhận đã giao nhưng bạn chưa nhận được? Chúng tôi sẽ đối soát với Shipper.')">
+                <i class="bi bi-exclamation-triangle"></i> Chưa nhận được hàng
+            </button>
+        </form>
     </div>
+  </div>
+  {% endif %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header">Sản phẩm trong đơn</div>
+        <div class="list-group list-group-flush">
+          {% for item in order.items.all %}
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ item.product_name }}</div>
+              <small class="text-muted">Số lượng: x{{ item.quantity }}</small>
+            </div>
+            <div class="text-end">
+              <div>{{ item.product_price|currency }} đ</div>
+              <small class="text-muted">Tạm tính: {{ item.subtotal|currency }} đ</small>
+            </div>
+          </div>
+          {% empty %}
+          <div class="list-group-item text-center">Không có sản phẩm.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header">Thông tin đơn hàng</div>
+        <div class="card-body">
+          <p class="mb-2">
+            <strong>Trạng thái:</strong>
+            <span class="badge bg-{{ order.get_status_display_class }}">
+                {{ order.get_status_display }}
+            </span>
+          </p>
+          <p class="mb-2">
+            <strong>Thanh toán:</strong> {{ order.get_payment_method_display }}
+          </p>
+          <p class="mb-2">
+            <strong>Tình trạng TT:</strong>
+            <span class="badge bg-{{ order.get_payment_status_display_class }}">
+              {{ order.get_payment_status_display }}
+            </span>
+          </p>
+          <p class="mb-2">
+            <strong>Ngày tạo:</strong> {{ order.created_at|date:"d/m/Y H:i" }}
+          </p>
+          <p class="mb-2"><strong>Người nhận:</strong> {{ order.fullname }}</p>
+          <p class="mb-2"><strong>SĐT:</strong> {{ order.phone }}</p>
+          <p class="mb-2">
+            <strong>Địa chỉ:</strong> {{ order.address }}, {{ order.city }}
+          </p>
+          {% if order.note %}
+          <p class="mb-2"><strong>Ghi chú:</strong> {{ order.note }}</p>
+          {% endif %}
+          <hr />
+          <p class="mb-0 fs-5">
+            <strong>Tổng tiền: <span class="text-danger">{{ order.total_price|currency }} đ</span></strong>
+          </p>
+
+          {% if order.status == 'pending' or order.status == 'confirmed' %}
+          <form
+            action="{% url 'user_cancel_order' order.id %}"
+            method="POST"
+            class="mt-3"
+            onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');"
+          >
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger w-100">
+              <i class="bi bi-x-circle"></i> Hủy đơn hàng
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
