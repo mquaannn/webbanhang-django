@@ -149,7 +149,6 @@ class Order(models.Model):
     ]
     PAYMENT_CHOICES = [
         ('cod', 'Thanh toán khi nhận hàng (COD)'),
-        ('transfer', 'Chuyển khoản ngân hàng'),
         ('vnpay', 'Thanh toán qua VNPay'),
         ('paypal', 'Thanh toán qua Paypal'),
     ]

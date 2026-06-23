@@ -42,8 +42,12 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
 
     # --- KHÔI PHỤC MẬT KHẨU ---
-    path('password-reset/', auth_views.PasswordResetView.as_view(template_name='app/password_reset.html'), name='password_reset'),
-         
+    path('password-reset/', auth_views.PasswordResetView.as_view(
+        template_name='app/password_reset.html',
+        html_email_template_name='app/password_reset_email.html', 
+        email_template_name='app/password_reset_email_text.html'
+    ), name='password_reset'), 
+
     path('password-reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='app/password_reset_done.html'), name='password_reset_done'),
          
     path('password-reset-confirm/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='app/password_reset_confirm.html'), name='password_reset_confirm'),
